@@ -17,6 +17,9 @@
     "nextjs",
     "supabase"
   ],
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^1.79.0",

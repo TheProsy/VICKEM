@@ -32,6 +32,33 @@ Or paste each file, in order, into the Supabase SQL editor.
 
 After the first user signs up, the `handle_new_user` trigger creates their profile and makes the **first user the owner**. All later users default to `attendant` until the owner changes their role in Settings > Employees.
 
+## Deploying to Vercel
+
+The repository is ready for Vercel (framework preset auto-detected as Next.js, build command `npm run build`).
+
+1. In the Vercel dashboard choose **Add New > Project** and import the `TheProsy/VICKEM` GitHub repository.
+2. Add these Environment Variables (Production and Preview):
+
+   | Variable | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your Supabase publishable/anon key |
+   | `NEXT_PUBLIC_SITE_URL` | your production URL, e.g. `https://vickem.vercel.app` |
+
+3. Click **Deploy**. Every push to `main` redeploys automatically.
+
+Or deploy from the CLI:
+
+```bash
+vercel link
+vercel env add NEXT_PUBLIC_SUPABASE_URL production
+vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production
+vercel env add NEXT_PUBLIC_SITE_URL production
+vercel --prod
+```
+
+`vercel.json` pins the serverless region to `lhr1` (London, closest to Nigeria) and the Next.js framework preset. Remember to add the Vercel production URL (and any custom domain) to the Supabase Auth redirect URLs so sign-in works.
+
 ## Assumptions used in this foundation
 
 These defaults are configurable in `farm_settings` and can be changed before launch:

@@ -95,8 +95,8 @@ export function QuickLogSheet({
         productId: prod.id,
         houseId: batch?.houseId,
         batchId: batch?.id,
-        qtyKg: bags * prod.bagWeightKg,
-        notes: `${bags} bag(s) issued via quick coop sheet`,
+        qtyKg: bags * prod.bagSizeKg,
+        reason: `${bags} bag(s) issued via quick coop sheet`,
       })
       toast({ title: "Feed issued", description: `${bags} bag(s) of ${prod.name} issued.` })
       setFeedBags("1")
@@ -259,7 +259,7 @@ export function QuickLogSheet({
                 {state.feedProducts.length === 0 && <option value="">No feed products yet</option>}
                 {state.feedProducts.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({p.bagWeightKg}kg/bag)
+                    {p.name} ({p.bagSizeKg}kg/bag)
                   </option>
                 ))}
               </select>

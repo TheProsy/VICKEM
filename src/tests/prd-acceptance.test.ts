@@ -254,7 +254,7 @@ test("PRD §9.9 & §19.1: Pending bank transfer is excluded from confirmed paid 
     discount: 0,
     total: 7000,
     amountPaidAtSale: 7000,
-    initialPaymentStatus: "pending" as const,
+    initialPaymentStatus: "pending" as "pending" | "confirmed",
     method: "bank_transfer" as const,
     status: "completed" as const,
     notes: "",
@@ -365,7 +365,7 @@ test("Analytics & Offline Store: Batch performance summary, feed series and Inde
     batchId: "batch-1",
     houseId: "house-a",
     qtyKg: 50,
-    notes: "",
+    reason: "Routine feeding",
     issuedBy: "Attendant",
   })
 

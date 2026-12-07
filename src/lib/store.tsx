@@ -1714,7 +1714,9 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         {
           ...current,
           sales: current.sales.map((entry) =>
-            entry.id === saleId ? { ...entry, status: "voided" } : entry
+            entry.id === saleId
+              ? { ...entry, status: "voided", voidReason: reason.trim() }
+              : entry
           ),
           flockMovements: [...reversalMovements, ...(current.flockMovements ?? [])],
         },

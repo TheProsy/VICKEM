@@ -276,6 +276,7 @@ export interface Sale {
   notes: string
   recordedBy: string
   idempotencyKey?: string
+  voidReason?: string
 }
 
 export interface Payment {
