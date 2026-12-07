@@ -1,0 +1,37 @@
+{
+  "name": "vicfarm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Digital poultry farm platform: a public marketing website plus a private farm management system for layers, broilers and noilers.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./src/tests/register-ts.mjs --test src/tests/prd-acceptance.test.ts"
+  },
+  "keywords": [
+    "poultry",
+    "farm",
+    "nextjs",
+    "supabase"
+  ],
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "lucide-react": "^1.79.0",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "tailwindcss-animate": "^1.0.7",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,228 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom properties for the design system */
+:root {
+  --background: 0 0% 100;
+  --foreground: 222 47% 11;
+  --card: 0 0% 100;
+  --border: 222 47% 91;
+  --input: 222 47% 91;
+  --ring: 212.7 79.6% 50.2;
+
+  /* Primary palette */
+  --primary: 140 30% 18; /* forest-900 */
+  --primary-foreground: 0 0% 100;
+
+  /* Accent palette */
+  --secondary: 55 80% 55; /* leaf-500 */
+  --accent: 45 90% 50; /* harvest-500 */
+
+  /* Neutral palette */
+  --muted: 210 40% 96.1;
+  --muted-foreground: 215 20% 45.1;
+  --destructive: 0 84.2% 60.2;
+  --destructive-foreground: 0 0% 98%;
+
+  --sidebar-background: 222 47% 11;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-primary: 217 91% 60%;
+  --sidebar-primary-foreground: 210 40% 98%;
+  --sidebar-muted: 215 20% 45.1;
+  --sidebar-muted-foreground: 215 20% 65.1;
+
+  --radius: 0.5rem;
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-md: calc(var(--radius) + 2px);
+  --radius-sm: calc(var(--radius) - 2px);
+}
+
+@layer base {
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #2f5743;
+    outline-offset: 2px;
+  }
+}
+
+/* Dark mode */
+.dark {
+  --background: 222 47% 11;
+  --foreground: 210 40% 98%;
+  --card: 222 47% 11;
+  --border: 222 47% 10.2;
+  --input: 222 47% 10.2;
+  --ring: 212.7 79.6% 50.2;
+
+  --primary: 140 30% 18;
+  --primary-foreground: 0 0% 100;
+  --secondary: 55 80% 55;
+  --accent: 45 90% 50;
+
+  --muted: 215 20% 45.1;
+  --muted-foreground: 215 20% 65.1;
+  --destructive: 0 62.8% 30.2;
+  --destructive-foreground: 0 0% 98%;
+
+  --sidebar-background: 222 47% 11;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-primary: 217 91% 60%;
+  --sidebar-primary-foreground: 210 40% 98%;
+  --sidebar-muted: 215 20% 45.1;
+  --sidebar-muted-foreground: 215 20% 65.1;
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes floatDelayed {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, 9px, 0) rotate(-1.5deg);
+  }
+}
+
+@keyframes breathe3D {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4px, -8px, 0) scale(1.03);
+  }
+}
+
+@keyframes orbitGlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-14px, 12px, 0) scale(1.07);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-delayed {
+  animation: floatDelayed 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-breathe-3d {
+  animation: breathe3D 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-orbit-glow {
+  animation: orbitGlow 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up-delay-1 {
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.backdrop-3d-mesh {
+  background-image:
+    linear-gradient(to right, rgba(23, 61, 43, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 61, 43, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(900px) rotateX(58deg) translateY(-18%) scale(1.15);
+  transform-origin: center top;
+  mask-image: radial-gradient(ellipse at 50% 35%, rgba(0, 0, 0, 0.85) 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 35%, rgba(0, 0, 0, 0.85) 20%, transparent 75%);
+}
+
+.card-3d {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  transform-style: preserve-3d;
+}
+
+@media (hover: hover) {
+  .card-3d:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 38px -18px rgba(23, 61, 43, 0.24), 0 8px 16px -8px rgba(23, 61, 43, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0 !important;
+    transition-duration: 0 !important;
+  }
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-breathe-3d,
+  .animate-orbit-glow,
+  .animate-fade-up,
+  .animate-fade-up-delay-1,
+  .animate-fade-up-delay-2 {
+    animation: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* When a sales receipt is open, hide every sibling of the receipt portal on <body> */
+  body:has([data-print-receipt="true"]) > :not([data-print-receipt="true"]) {
+    display: none !important;
+  }
+
+  [data-print-receipt="true"] {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+}
