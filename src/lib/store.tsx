@@ -97,6 +97,29 @@ async function fetchSecureProfile(accessToken: string | undefined): Promise<Prof
   }
 }
 
+function mapCloudOrder(row: Record<string, unknown>): Order {
+  return {
+    id: String(row.id),
+    ref: String(row.order_ref),
+    name: String(row.customer_name),
+    phone: String(row.customer_phone),
+    email: row.customer_email ? String(row.customer_email) : "",
+    product:
+      typeof row.internal_notes === "string" && row.internal_notes.startsWith("Product: ")
+        ? row.internal_notes.replace("Product: ", "")
+        : "Fresh Eggs",
+    quantity: Number(row.quantity) || 1,
+    unit: String(row.unit || "units"),
+    preference:
+      row.collection_preference === "delivery" || row.collection_preference === "pickup"
+        ? row.collection_preference
+        : "either",
+    message: row.message ? String(row.message) : "",
+    status: (row.status as OrderStatus) ?? "new",
+    createdAt: String(row.created_at ?? now()),
+  }
+}
+
 export interface FeedPurchaseInput {
   date: string
   productId: string
@@ -331,6 +354,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
   const [cloudStatus, setCloudStatus] = React.useState<CloudStatus>(
     isSupabaseConfigured ? "connected" : "demo"
   )
+  const [hydratedTick, setHydratedTick] = React.useState(0)
 
   const online = browserOnline && !simulatedOffline
 
@@ -339,16 +363,58 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
   const onlineRef = React.useRef(online)
   const cloudHydratedRef = React.useRef(false)
   const cloudUpdatedAtRef = React.useRef<string | null>(null)
+  const applyCountRef = React.useRef(0)
+  const syncInFlightRef = React.useRef(false)
+  const syncPendingRef = React.useRef(false)
   onlineRef.current = online
+
+  const pushToCloud = React.useCallback(async (userId: string) => {
+    if (syncInFlightRef.current) {
+      syncPendingRef.current = true
+      return
+    }
+    syncInFlightRef.current = true
+    try {
+      const nextStamp = now()
+      const { error } = await database.from("farm_workspace_state").upsert({
+        id: 1,
+        state: stateRef.current,
+        updated_at: nextStamp,
+        updated_by: userId,
+      })
+      if (!error) cloudUpdatedAtRef.current = nextStamp
+    } catch {
+      /* retried on the next change */
+    } finally {
+      syncInFlightRef.current = false
+      if (syncPendingRef.current) {
+        syncPendingRef.current = false
+        window.setTimeout(() => {
+          const pendingUser = sessionRef.current?.userId
+          if (pendingUser) pushToCloud(pendingUser).catch(() => undefined)
+        }, 300)
+      }
+    }
+  }, [])
 
   const hydrateFromSupabase = React.useCallback(async (userId: string) => {
     if (!isSupabaseConfigured) return
+    const startedApplyCount = applyCountRef.current
     try {
-      const { data: ws, error: wsErr } = await database
-        .from("farm_workspace_state")
-        .select("state, updated_at")
-        .eq("id", 1)
-        .maybeSingle()
+      const [wsResult, ordersResult] = await Promise.all([
+        database
+          .from("farm_workspace_state")
+          .select("state, updated_at")
+          .eq("id", 1)
+          .maybeSingle(),
+        database
+          .from("orders")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ])
+
+      const { data: ws, error: wsErr } = wsResult
 
       if (wsErr) {
         if (wsErr.code === "42P01" || wsErr.message?.includes("does not exist")) {
@@ -381,38 +447,12 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Merge any website enquiries submitted directly into `orders`
-      const { data: cloudOrders } = await database
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100)
-
+      const cloudOrders = ordersResult.data
       if (Array.isArray(cloudOrders) && cloudOrders.length > 0) {
         const existingRefs = new Set(nextState.orders.map((o) => o.ref))
         const mappedOrders: Order[] = cloudOrders
           .filter((row) => !existingRefs.has(row.order_ref))
-          .map((row) => ({
-            id: String(row.id),
-            ref: String(row.order_ref),
-            name: String(row.customer_name),
-            phone: String(row.customer_phone),
-            email: row.customer_email ? String(row.customer_email) : "",
-            product:
-              typeof row.internal_notes === "string" &&
-              row.internal_notes.startsWith("Product: ")
-                ? row.internal_notes.replace("Product: ", "")
-                : "Fresh Eggs",
-            quantity: Number(row.quantity) || 1,
-            unit: String(row.unit || "units"),
-            preference:
-              row.collection_preference === "delivery" ||
-              row.collection_preference === "pickup"
-                ? row.collection_preference
-                : "either",
-            message: row.message ? String(row.message) : "",
-            status: (row.status as OrderStatus) ?? "new",
-            createdAt: String(row.created_at ?? now()),
-          }))
+          .map((row) => mapCloudOrder(row))
         if (mappedOrders.length > 0) {
           nextState = {
             ...nextState,
@@ -422,8 +462,22 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       }
 
       cloudHydratedRef.current = true
-      stateRef.current = nextState
-      setState(nextState)
+      if (applyCountRef.current === startedApplyCount) {
+        stateRef.current = nextState
+        setState(nextState)
+      } else {
+        // Someone already used the app while the cloud copy was loading,
+        // so keep their edits and only pull in any missing website orders.
+        const current = stateRef.current
+        const currentRefs = new Set(current.orders.map((o) => o.ref))
+        const freshOrders = nextState.orders.filter((o) => !currentRefs.has(o.ref))
+        if (freshOrders.length > 0) {
+          const merged = { ...current, orders: [...freshOrders, ...current.orders] }
+          stateRef.current = merged
+          setState(merged)
+        }
+      }
+      setHydratedTick((tick) => tick + 1)
     } catch {
       /* ignore network hiccup; offline cache remains active */
     }
@@ -453,6 +507,23 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     setState(stored)
 
     const init = async () => {
+      const restoreOfflineSession = () => {
+        const offline = typeof navigator !== "undefined" && navigator.onLine === false
+        if (!offline) return
+        try {
+          const rawSession = window.localStorage.getItem(SESSION_KEY)
+          if (rawSession) {
+            const parsed = JSON.parse(rawSession) as Session
+            if (parsed.mode === "supabase") {
+              sessionRef.current = parsed
+              setSession(parsed)
+            }
+          }
+        } catch {
+          /* ignore corrupted session */
+        }
+      }
+
       const [idbQueue, idbState] = await Promise.all([
         readOfflineQueue(),
         readWorkspaceState(),
@@ -486,66 +557,92 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
 
       if (isSupabaseConfigured) {
         try {
-          // Probe schema availability
-          const { error: schemaErr } = await database
-            .from("farm_settings")
-            .select("id")
-            .limit(1)
-          if (schemaErr && (schemaErr.code === "42P01" || schemaErr.code === "PGRST205" || schemaErr.message?.includes("Could not find the table"))) {
-            setCloudStatus("schema_pending")
-          } else if (!schemaErr) {
-            setCloudStatus("connected")
-          }
-
           const { data } = await database.auth.getSession()
+          if (!active) return
           const authUser = data.session?.user
           const accessToken = data.session?.access_token
-          if (authUser && active) {
-            let profile: ProfileLite | null = await fetchSecureProfile(accessToken)
-            if (!profile) {
-              const { data: storedProfile } = await database
-                .from("profiles")
-                .select("full_name, role, is_active, email")
-                .eq("id", authUser.id)
-                .maybeSingle()
-              profile = storedProfile
+
+          if (authUser) {
+            let cached: Session | null = null
+            try {
+              const raw = window.localStorage.getItem(SESSION_KEY)
+              if (raw) {
+                const parsed = JSON.parse(raw) as Session
+                if (parsed.mode === "supabase" && parsed.userId === authUser.id) {
+                  cached = parsed
+                }
+              }
+            } catch {
+              /* ignore corrupted cached session */
             }
 
-            if (profile && profile.is_active === false) {
-              await database.auth.signOut()
-            } else {
-              const liveSession: Session = {
+            const optimistic: Session =
+              cached ?? {
                 userId: authUser.id,
-                email: authUser.email ?? profile?.email ?? undefined,
+                email: authUser.email ?? undefined,
                 name:
-                  profile?.full_name ??
                   (authUser.user_metadata?.full_name as string | undefined) ??
                   authUser.email ??
                   "Staff member",
-                role: (profile?.role as Role) ?? "attendant",
+                role: "attendant",
                 mode: "supabase",
               }
-              sessionRef.current = liveSession
-              setSession(liveSession)
-              await hydrateFromSupabase(authUser.id)
-              setReady(true)
-              return
-            }
+            sessionRef.current = optimistic
+            setSession(optimistic)
+            setReady(true)
+
+            // Refresh the true role and the cloud workspace in the background
+            // so the app opens instantly from the local cache.
+            void (async () => {
+              try {
+                const [profile] = await Promise.all([
+                  fetchSecureProfile(accessToken),
+                  hydrateFromSupabase(authUser.id),
+                ])
+                if (!active) return
+                if (profile && profile.is_active === false) {
+                  await database.auth.signOut()
+                  sessionRef.current = null
+                  setSession(null)
+                  return
+                }
+                if (profile) {
+                  const refreshed: Session = {
+                    userId: authUser.id,
+                    email: authUser.email ?? profile.email ?? undefined,
+                    name: profile.full_name ?? optimistic.name,
+                    role: (profile.role as Role) ?? optimistic.role,
+                    mode: "supabase",
+                  }
+                  sessionRef.current = refreshed
+                  setSession(refreshed)
+                }
+              } catch {
+                /* keep the cached session and local data */
+              }
+            })()
+            return
           }
         } catch {
-          /* fall back to local session if offline */
+          /* ignore and fall through to a clean sign-in screen */
         }
+        restoreOfflineSession()
+        if (active) setReady(true)
+        return
       }
 
-      try {
-        const rawSession = window.localStorage.getItem(SESSION_KEY)
-        if (rawSession) {
-          const parsed = JSON.parse(rawSession) as Session
-          sessionRef.current = parsed
-          setSession(parsed)
+      const allowLocalSession = process.env.NODE_ENV !== "production"
+      if (allowLocalSession) {
+        try {
+          const rawSession = window.localStorage.getItem(SESSION_KEY)
+          if (rawSession) {
+            const parsed = JSON.parse(rawSession) as Session
+            sessionRef.current = parsed
+            setSession(parsed)
+          }
+        } catch {
+          /* ignore corrupted session */
         }
-      } catch {
-        /* ignore corrupted session */
       }
       if (active) setReady(true)
     }
@@ -558,14 +655,20 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if (!ready) return
-    writeWorkspaceState(state).catch(() => undefined)
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    } catch {
-      /* IndexedDB remains primary storage if localStorage approaches 5MB quota */
-    }
-    writeOfflineQueue(state.syncQueue).catch(() => undefined)
 
+    // Persist locally at a calm pace instead of rewriting the whole blob
+    // on every single keystroke-level state change.
+    const persistTimer = window.setTimeout(() => {
+      writeWorkspaceState(stateRef.current).catch(() => undefined)
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current))
+      } catch {
+        /* IndexedDB remains primary storage if localStorage approaches 5MB quota */
+      }
+      writeOfflineQueue(stateRef.current.syncQueue).catch(() => undefined)
+    }, 500)
+
+    let cloudTimer: number | undefined
     if (
       isSupabaseConfigured &&
       online &&
@@ -575,52 +678,75 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       cloudHydratedRef.current
     ) {
       const userId = session.userId
-      const timer = window.setTimeout(async () => {
-        try {
-          const { data: latest } = await database
-            .from("farm_workspace_state")
-            .select("updated_at, state")
-            .eq("id", 1)
-            .maybeSingle()
-
-          let mergedState = state
-          if (
-            latest?.updated_at &&
-            cloudUpdatedAtRef.current &&
-            String(latest.updated_at) !== cloudUpdatedAtRef.current &&
-            latest.state &&
-            typeof latest.state === "object"
-          ) {
-            const remote = latest.state as Partial<FarmState>
-            const localOrderIds = new Set(state.orders.map((o) => o.id))
-            const extraRemoteOrders = (remote.orders ?? []).filter(
-              (o) => !localOrderIds.has(o.id)
-            )
-            if (extraRemoteOrders.length > 0) {
-              mergedState = {
-                ...state,
-                orders: [...extraRemoteOrders, ...state.orders],
-              }
-            }
-          }
-
-          const nextStamp = now()
-          const { error: upErr } = await database.from("farm_workspace_state").upsert({
-            id: 1,
-            state: mergedState,
-            updated_at: nextStamp,
-            updated_by: userId,
-          })
-          if (!upErr) {
-            cloudUpdatedAtRef.current = nextStamp
-          }
-        } catch {
-          /* retry on next change or manual sync */
-        }
-      }, 400)
-      return () => window.clearTimeout(timer)
+      cloudTimer = window.setTimeout(() => {
+        pushToCloud(userId).catch(() => undefined)
+      }, 1300)
     }
-  }, [state, ready, online, session, cloudStatus])
+
+    return () => {
+      window.clearTimeout(persistTimer)
+      if (cloudTimer) window.clearTimeout(cloudTimer)
+    }
+  }, [state, ready, online, session, cloudStatus, hydratedTick, pushToCloud])
+
+  React.useEffect(() => {
+    const flush = () => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current))
+      } catch {
+        /* ignore quota errors */
+      }
+      writeWorkspaceState(stateRef.current).catch(() => undefined)
+    }
+    window.addEventListener("pagehide", flush)
+    return () => window.removeEventListener("pagehide", flush)
+  }, [])
+
+  // Pull new website enquiries periodically instead of reading the full
+  // workspace copy on every save.
+  React.useEffect(() => {
+    if (
+      !isSupabaseConfigured ||
+      !online ||
+      session?.mode !== "supabase" ||
+      cloudStatus !== "connected"
+    ) {
+      return
+    }
+    let cancelled = false
+    const pullOrders = async () => {
+      if (cancelled || !cloudHydratedRef.current) return
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return
+      try {
+        const { data, error } = await database
+          .from("orders")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(100)
+        if (error || cancelled || !Array.isArray(data) || data.length === 0) return
+        const current = stateRef.current
+        const existing = new Set(current.orders.map((order) => order.ref))
+        const fresh = data
+          .filter((row) => !existing.has(row.order_ref))
+          .map((row) => mapCloudOrder(row))
+        if (fresh.length === 0) return
+        const next = { ...current, orders: [...fresh, ...current.orders] }
+        stateRef.current = next
+        setState(next)
+      } catch {
+        /* try again on the next interval */
+      }
+    }
+    const interval = window.setInterval(() => {
+      pullOrders().catch(() => undefined)
+    }, 120_000)
+    window.addEventListener("focus", pullOrders)
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+      window.removeEventListener("focus", pullOrders)
+    }
+  }, [online, session, cloudStatus])
 
   React.useEffect(() => {
     if (!ready) return
@@ -666,6 +792,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
 
   const apply = React.useCallback((mutator: (current: FarmState) => FarmState) => {
     const next = mutator(stateRef.current)
+    applyCountRef.current += 1
     stateRef.current = next
     setState(next)
     return next

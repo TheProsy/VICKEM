@@ -45,6 +45,12 @@ export async function middleware(request: NextRequest) {
 
   const response = NextResponse.next()
 
+  // Public pages and APIs need no session lookup; serve them immediately.
+  if (!isPrivate && !isPublicApi) {
+    response.headers.set("X-DNS-Prefetch-Control", "off")
+    return response
+  }
+
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
