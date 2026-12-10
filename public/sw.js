@@ -1,23 +1,12 @@
-const CACHE_NAME = "vicfarm-shell-v2"
-const APP_SHELL_ROUTES = [
-  "/",
-  "/login",
-  "/today",
-  "/dashboard",
-  "/eggs",
-  "/mortality",
-  "/feed",
-  "/health",
-  "/flocks",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-]
+const CACHE_NAME = "vicfarm-shell-v3"
+const PRECACHE_ASSETS = ["/icons/icon-192.png", "/icons/icon-512.png"]
+const NAVIGATION_TIMEOUT_MS = 4000
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL_ROUTES).catch(() => undefined))
+      .then((cache) => cache.addAll(PRECACHE_ASSETS).catch(() => undefined))
       .then(() => self.skipWaiting())
   )
 })
@@ -37,6 +26,12 @@ self.addEventListener("activate", (event) => {
   )
 })
 
+function cacheNavigation(request, response) {
+  if (!response || !response.ok) return
+  const copy = response.clone()
+  caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined)
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event
   if (request.method !== "GET") return
@@ -47,16 +42,26 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return
 
   if (request.mode === "navigate") {
+    // Network-first with a short timeout so flaky connections never hang the
+    // app: fall back to the cached copy of the page, then the home page.
+    const network = fetch(request).then((response) => {
+      cacheNavigation(request, response)
+      return response
+    })
+    const timeout = new Promise((resolve) =>
+      setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS)
+    )
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined)
-          return response
-        })
-        .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match("/today") || caches.match("/"))
-        )
+      Promise.race([network, timeout]).then(
+        (response) =>
+          response ||
+          caches
+            .match(request)
+            .then(
+              (cached) =>
+                cached || caches.match("/today") || caches.match("/") || network
+            )
+      )
     )
     return
   }
@@ -67,9 +72,18 @@ self.addEventListener("fetch", (event) => {
         cached ||
         fetch(request)
           .then((response) => {
-            if (response.ok && (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/images/"))) {
+            if (
+              response.ok &&
+              (url.pathname.startsWith("/_next/static/") ||
+                url.pathname.startsWith("/icons/") ||
+                url.pathname.startsWith("/images/") ||
+                url.pathname.startsWith("/brand/"))
+            ) {
               const copy = response.clone()
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined)
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(request, copy))
+                .catch(() => undefined)
             }
             return response
           })

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Image from "next/image"
 import { createPortal } from "react-dom"
 import { Check, Copy, MessageCircle, Printer, Receipt, X } from "lucide-react"
 import { useFarm } from "@/lib/store"
@@ -93,7 +94,7 @@ export function SaleReceipt({
 
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-2.5">
-            <img
+            <Image
               src="/icons/vicfarm-icon.png"
               alt=""
               width={36}

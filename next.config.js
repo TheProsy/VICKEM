@@ -2,6 +2,12 @@
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
+  images: {
+    minimumCacheTTL: 2678400,
+  },
   async headers() {
     return [
       {
@@ -22,6 +28,22 @@ const nextConfig = {
         source:
           "/(dashboard|today|flocks|eggs|feed|health|mortality|inventory|sales|orders|expenses|customers|suppliers|employees|reports|activity|settings|login)(.*)",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/(images|brand|icons)/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
       },
     ]
   },

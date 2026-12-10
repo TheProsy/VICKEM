@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { CheckCircle2, MessageCircle } from "lucide-react"
-import { useFarm } from "@/lib/store"
 import { useToast } from "@/components/ui/toast"
 import { site, whatsappHref } from "@/lib/site"
 
@@ -41,7 +40,6 @@ export function EnquiryForm({
   heading?: string
   intro?: string
 }) {
-  const { actions } = useFarm()
   const { toast } = useToast()
   const [form, setForm] = useState(emptyForm())
   const [sent, setSent] = useState(false)
@@ -132,19 +130,6 @@ export function EnquiryForm({
         }
       }
 
-      actions.addEnquiry(
-        {
-          name: form.name,
-          phone: form.phone,
-          email: form.email,
-          product: form.product,
-          quantity: Number(form.quantity) || 1,
-          unit: form.unit,
-          preference: form.preference as "delivery" | "pickup" | "either",
-          message: form.message,
-        },
-        { skipRemote: true }
-      )
       setLastSentAt(Date.now())
       setSent(true)
       setForm(emptyForm())

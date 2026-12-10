@@ -1,13 +1,13 @@
 "use client"
 
-import { useFarm } from "@/lib/store"
+import { initialState } from "@/lib/seed"
 import { naira } from "@/lib/format"
 
 export function PriceList() {
-  const { state } = useFarm()
-  const units = state.eggUnits.filter((unit) => unit.active)
+  const { settings, eggUnits } = initialState
+  const units = eggUnits.filter((unit) => unit.active)
 
-  if (!state.settings.showPrices || units.length === 0) {
+  if (!settings.showPrices || units.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-forest-200 bg-mint-50 px-4 py-3 text-sm text-forest-800">
         Current prices are confirmed on enquiry. Ask us for today&apos;s rate and

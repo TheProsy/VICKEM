@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
@@ -143,11 +144,11 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
 
   const brand = (
     <Link href={home} className="inline-flex items-center gap-2.5 font-display text-lg font-bold text-cream-50">
-      <img
+      <Image
         src="/icons/vicfarm-icon.png"
         alt=""
-        width={30}
-        height={30}
+        width={28}
+        height={28}
         className="h-7 w-7 rounded-lg object-cover"
         aria-hidden="true"
       />

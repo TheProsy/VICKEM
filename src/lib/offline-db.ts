@@ -108,6 +108,45 @@ export async function readOfflineQueue(): Promise<SyncItem[]> {
   })
 }
 
+/**
+ * Reads the workspace state and the offline queue in a single IndexedDB
+ * connection/transaction so app start-up only pays the open cost once.
+ */
+export async function readBootData(): Promise<{
+  queue: SyncItem[]
+  state: FarmState | null
+}> {
+  const fallback = { queue: memoryFallback, state: stateMemoryFallback }
+  const db = await openDb()
+  if (!db) return fallback
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction([STORE_NAME, STATE_STORE], "readonly")
+      let rows: SyncItem[] = memoryFallback
+      let state: FarmState | null = stateMemoryFallback
+
+      const queueReq = tx.objectStore(STORE_NAME).getAll()
+      queueReq.onsuccess = () => {
+        const result = (queueReq.result as SyncItem[]) ?? []
+        result.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        rows = result
+      }
+
+      const stateReq = tx.objectStore(STATE_STORE).get(STATE_KEY)
+      stateReq.onsuccess = () => {
+        const record = stateReq.result as { key: string; state?: FarmState } | undefined
+        state = record?.state ?? stateMemoryFallback
+      }
+
+      tx.oncomplete = () => resolve({ queue: rows, state })
+      tx.onerror = () => resolve(fallback)
+      tx.onabort = () => resolve(fallback)
+    } catch {
+      resolve(fallback)
+    }
+  })
+}
+
 export async function writeOfflineQueue(items: SyncItem[]): Promise<void> {
   memoryFallback = items
   const db = await openDb()

@@ -1,19 +1,19 @@
 "use client"
 
 import Link from "next/link"
-import { useFarm } from "@/lib/store"
+import { initialState } from "@/lib/seed"
 import { EggBasketIcon, RoosterIcon } from "@/components/public/chicken-icons"
 
 /**
  * Staff-configured availability summary shown on public buyer pages without fabricating live stock numbers.
  */
 export function AvailabilityStrip() {
-  const { state } = useFarm()
+  const { settings } = initialState
   const eggsStatus =
-    state.settings.publicEggsStatus?.trim() || "Enquire for daily tray & crate availability"
+    settings.publicEggsStatus?.trim() || "Enquire for daily tray & crate availability"
   const birdsStatus =
-    state.settings.publicBirdsStatus?.trim() || "Layers, broilers & noilers by arrangement"
-  const note = state.settings.publicAvailabilityNote?.trim()
+    settings.publicBirdsStatus?.trim() || "Layers, broilers & noilers by arrangement"
+  const note = settings.publicAvailabilityNote?.trim()
 
   return (
     <section className="border-y border-forest-100 bg-white/80 backdrop-blur-sm">

@@ -84,5 +84,25 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|images/|brand/).*)"],
+  // Only the private workspace needs a session check. Public marketing pages,
+  // PWA files and static assets skip middleware entirely for the fastest TTFB.
+  matcher: [
+    "/dashboard/:path*",
+    "/today/:path*",
+    "/flocks/:path*",
+    "/eggs/:path*",
+    "/feed/:path*",
+    "/health/:path*",
+    "/mortality/:path*",
+    "/inventory/:path*",
+    "/sales/:path*",
+    "/orders/:path*",
+    "/expenses/:path*",
+    "/customers/:path*",
+    "/suppliers/:path*",
+    "/employees/:path*",
+    "/reports/:path*",
+    "/activity/:path*",
+    "/settings/:path*",
+  ],
 }

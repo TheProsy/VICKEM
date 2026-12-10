@@ -54,8 +54,7 @@ import {
 import { naira, todayISO } from "./format"
 import {
   getDeviceId,
-  readOfflineQueue,
-  readWorkspaceState,
+  readBootData,
   writeOfflineQueue,
   writeWorkspaceState,
 } from "./offline-db"
@@ -524,27 +523,20 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     setState(stored)
 
     const init = async () => {
-      const restoreOfflineSession = () => {
-        const offline = typeof navigator !== "undefined" && navigator.onLine === false
-        if (!offline) return
-        try {
-          const rawSession = window.localStorage.getItem(SESSION_KEY)
-          if (rawSession) {
-            const parsed = JSON.parse(rawSession) as Session
-            if (parsed.mode === "supabase") {
-              sessionRef.current = parsed
-              setSession(parsed)
-            }
+      let cachedSession: Session | null = null
+      try {
+        const rawSession = window.localStorage.getItem(SESSION_KEY)
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession) as Session
+          if (parsed && parsed.mode === "supabase" && parsed.userId) {
+            cachedSession = parsed
           }
-        } catch {
-          /* ignore corrupted session */
         }
+      } catch {
+        /* ignore corrupted cached session */
       }
 
-      const [idbQueue, idbState] = await Promise.all([
-        readOfflineQueue(),
-        readWorkspaceState(),
-      ])
+      const { queue: idbQueue, state: idbState } = await readBootData()
       if (!active) return
       if (hadLegacyState) {
         const clean = JSON.parse(JSON.stringify(initialState)) as FarmState
@@ -573,6 +565,13 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (isSupabaseConfigured) {
+        // Open the workspace immediately from the cached session instead of
+        // waiting for a possible token refresh round-trip; verify in background.
+        if (cachedSession) {
+          sessionRef.current = cachedSession
+          setSession(cachedSession)
+          setReady(true)
+        }
         try {
           const { data } = await database.auth.getSession()
           if (!active) return
@@ -580,21 +579,10 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
           const accessToken = data.session?.access_token
 
           if (authUser) {
-            let cached: Session | null = null
-            try {
-              const raw = window.localStorage.getItem(SESSION_KEY)
-              if (raw) {
-                const parsed = JSON.parse(raw) as Session
-                if (parsed.mode === "supabase" && parsed.userId === authUser.id) {
-                  cached = parsed
-                }
-              }
-            } catch {
-              /* ignore corrupted cached session */
-            }
-
             const optimistic: Session =
-              cached ?? {
+              (cachedSession && cachedSession.userId === authUser.id
+                ? cachedSession
+                : null) ?? {
                 userId: authUser.id,
                 email: authUser.email ?? undefined,
                 name:
@@ -640,10 +628,15 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
             })()
             return
           }
+
+          // No valid cloud session: drop any stale cached session.
+          if (cachedSession) {
+            sessionRef.current = null
+            setSession(null)
+          }
         } catch {
-          /* ignore and fall through to a clean sign-in screen */
+          /* network hiccup: keep the cached session and local data */
         }
-        restoreOfflineSession()
         if (active) setReady(true)
         return
       }
@@ -2743,17 +2736,20 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     }
   }, [apply, finish, hydrateFromSupabase])
 
-  const value: FarmContextValue = {
-    state,
-    session,
-    ready,
-    online,
-    simulatedOffline,
-    syncing,
-    cloudStatus: !online ? "offline" : cloudStatus,
-    supabaseConfigured: isSupabaseConfigured,
-    actions,
-  }
+  const value = React.useMemo<FarmContextValue>(
+    () => ({
+      state,
+      session,
+      ready,
+      online,
+      simulatedOffline,
+      syncing,
+      cloudStatus: !online ? "offline" : cloudStatus,
+      supabaseConfigured: isSupabaseConfigured,
+      actions,
+    }),
+    [state, session, ready, online, simulatedOffline, syncing, cloudStatus, actions]
+  )
 
   return <FarmContext.Provider value={value}>{children}</FarmContext.Provider>
 }

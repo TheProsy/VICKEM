@@ -10,7 +10,6 @@ const manrope = Manrope({
   display: "swap",
 })
 import { Toaster } from "@/components/ui/toast"
-import { FarmProvider } from "@/lib/store"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -92,7 +91,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         suppressHydrationWarning
         className="min-h-screen bg-background font-body text-foreground antialiased"
       >
-        <FarmProvider>{children}</FarmProvider>
+        {children}
         <Toaster />
         <script
           type="application/ld+json"

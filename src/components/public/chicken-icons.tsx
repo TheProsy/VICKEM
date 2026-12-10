@@ -487,33 +487,43 @@ export function Backdrop3D({
         )}
       />
 
-      {/* Tilted 3D Glass Architectural Planes */}
-      <div
-        className={cn(
-          "animate-float-slow absolute -right-20 top-8 h-72 w-72 rounded-[2.5rem] border bg-gradient-to-br from-white/20 to-transparent shadow-inner backdrop-blur-[1px] sm:h-96 sm:w-96",
-          theme.ringBorder
-        )}
-        style={{ transform: "perspective(1000px) rotateX(18deg) rotateY(-18deg) rotate(12deg)" }}
-      />
+      {/* Tilted 3D Glass Architectural Planes (decorative, skipped in the workspace
+          so the app stays smooth on low-end field devices) */}
       {!isCompact && (
-        <div
-          className={cn(
-            "animate-float-delayed absolute -left-24 bottom-6 hidden h-64 w-64 rounded-[2rem] border bg-gradient-to-tr from-white/15 to-transparent sm:block",
-            theme.ringBorder
-          )}
-          style={{ transform: "perspective(1000px) rotateX(-14deg) rotateY(16deg) rotate(-10deg)" }}
-        />
+        <>
+          <div
+            className={cn(
+              "animate-float-slow absolute -right-20 top-8 h-72 w-72 rounded-[2.5rem] border bg-gradient-to-br from-white/20 to-transparent shadow-inner backdrop-blur-[1px] sm:h-96 sm:w-96",
+              theme.ringBorder
+            )}
+            style={{ transform: "perspective(1000px) rotateX(18deg) rotateY(-18deg) rotate(12deg)" }}
+          />
+          <div
+            className={cn(
+              "animate-float-delayed absolute -left-24 bottom-6 hidden h-64 w-64 rounded-[2rem] border bg-gradient-to-tr from-white/15 to-transparent sm:block",
+              theme.ringBorder
+            )}
+            style={{ transform: "perspective(1000px) rotateX(-14deg) rotateY(16deg) rotate(-10deg)" }}
+          />
+        </>
       )}
 
-      {/* Volumetric Ambient Light Spheres (Forest Green + Harvest Gold) */}
+      {/* Volumetric Ambient Light Spheres (Forest Green + Harvest Gold).
+          The workspace uses static, filter-free gradients to avoid repaint cost. */}
       <div
-        className="animate-orbit-glow absolute -right-24 -top-24 h-80 w-80 rounded-full blur-3xl sm:h-[30rem] sm:w-[30rem]"
+        className={cn(
+          "absolute -right-24 -top-24 h-80 w-80 rounded-full sm:h-[30rem] sm:w-[30rem]",
+          !isCompact && "animate-orbit-glow blur-3xl"
+        )}
         style={{
           background: `radial-gradient(circle at 35% 35%, ${theme.orbWarm}, transparent 72%)`,
         }}
       />
       <div
-        className="animate-float-delayed absolute -bottom-28 -left-20 h-72 w-72 rounded-full blur-3xl sm:h-[26rem] sm:w-[26rem]"
+        className={cn(
+          "absolute -bottom-28 -left-20 h-72 w-72 rounded-full sm:h-[26rem] sm:w-[26rem]",
+          !isCompact && "animate-float-delayed blur-3xl"
+        )}
         style={{
           background: `radial-gradient(circle at 60% 45%, ${theme.orbForest}, transparent 75%)`,
         }}
@@ -522,7 +532,8 @@ export function Backdrop3D({
       {/* BIG Chicken Silhouettes Seamlessly Blended into Background */}
       <div
         className={cn(
-          "animate-breathe-3d absolute -bottom-10 -right-10 sm:-bottom-8 sm:right-[2%] lg:right-[4%]",
+          "absolute -bottom-10 -right-10 sm:-bottom-8 sm:right-[2%] lg:right-[4%]",
+          !isCompact && "animate-breathe-3d",
           theme.blendMode,
           theme.roosterClass
         )}

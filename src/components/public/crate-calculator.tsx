@@ -3,21 +3,21 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Calculator } from "lucide-react"
-import { useFarm } from "@/lib/store"
+import { initialState } from "@/lib/seed"
 import { naira } from "@/lib/format"
 import { EggBasketIcon } from "@/components/public/chicken-icons"
 
 export function CrateCalculator() {
-  const { state } = useFarm()
   const [crates, setCrates] = useState(5)
+  const { settings, eggUnits } = initialState
 
   const crateUnit =
-    state.eggUnits.find((u) => u.active && (u.unit === "crate" || u.unit === "tray")) ??
-    state.eggUnits[0]
+    eggUnits.find((u) => u.active && (u.unit === "crate" || u.unit === "tray")) ??
+    eggUnits[0]
   const eggsPerCrate = crateUnit?.eggsPerUnit ?? 30
   const totalEggs = Math.max(0, crates) * eggsPerCrate
   const showEstimate =
-    state.settings.showPrices && crateUnit && crateUnit.price > 0
+    settings.showPrices && crateUnit && crateUnit.price > 0
 
   return (
     <div className="card-3d rounded-2xl border border-forest-100 bg-mint-50/70 p-6">
