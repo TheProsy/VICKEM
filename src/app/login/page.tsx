@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowRight, CheckCircle2, Database, ShieldCheck } from "lucide-react"
+import { ArrowRight, ShieldCheck } from "lucide-react"
 import { Backdrop3D, HenIcon } from "@/components/public/chicken-icons"
 import { useFarm } from "@/lib/store"
 import { useToast } from "@/components/ui/toast"
@@ -78,14 +78,14 @@ function LoginForm() {
       const result = await actions.signUpWithEmail(fullName, email, password)
       if (result.needsConfirmation) {
         toast({
-          title: "Check your email",
-          description: "Confirm your email address to activate your account.",
+          title: "Account created",
+          description: "Your account is ready. Please sign in to continue.",
         })
         setTab("signin")
       } else {
         toast({
           title: "Account created",
-          description: `Signed in as ${ROLE_LABELS[result.role ?? "owner"]}.`,
+          description: `Signed in as ${ROLE_LABELS[result.role ?? "attendant"]}.`,
         })
       }
     } catch (error) {
@@ -147,30 +147,14 @@ function LoginForm() {
             Role-based access enforced per staff account.
           </p>
           {supabaseConfigured ? (
-            <p className="flex items-center gap-2 text-xs">
-              {cloudStatus === "schema_pending" ? (
-                <>
-                  <Database className="h-4 w-4 shrink-0 text-harvest-600" />
-                  <span className="text-harvest-800">
-                    Supabase connected — run{" "}
-                    <code className="rounded bg-stone-100 px-1 font-mono">
-                      supabase/setup.sql
-                    </code>{" "}
-                    in your Supabase SQL Editor to activate live tables &amp; Auth.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-forest-600" />
-                  <span className="text-forest-800">
-                    Connected to Supabase project ({cloudStatus}).
-                  </span>
-                </>
-              )}
-            </p>
+            cloudStatus === "schema_pending" && (
+              <p className="text-xs text-harvest-800">
+                The online service is still being set up. Please try again shortly.
+              </p>
+            )
           ) : (
             <p className="text-xs text-stone-400">
-              No Supabase project configured — local browser workspace saves on this device.
+              Offline mode — records are saved on this device only.
             </p>
           )}
         </div>

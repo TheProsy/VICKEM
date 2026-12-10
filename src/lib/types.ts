@@ -364,6 +364,16 @@ export interface Employee {
   active: boolean
 }
 
+export interface StaffAccount {
+  id: string
+  fullName: string
+  email: string
+  phone: string
+  role: Role
+  isActive: boolean
+  createdAt: string
+}
+
 export interface DailyTask {
   id: string
   title: string

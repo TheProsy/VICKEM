@@ -30,7 +30,22 @@ supabase db push
 
 Or paste each file, in order, into the Supabase SQL editor.
 
-After the first user signs up, the `handle_new_user` trigger creates their profile and makes the **first user the owner**. All later users default to `attendant` until the owner changes their role in Settings > Employees.
+After the first user signs up, the `handle_new_user` trigger creates their profile and makes the **first user the owner**. All later users default to `attendant` until the owner changes their login role under **Employees > Staff login accounts**. Migration `0004_fix_owner_and_staff_accounts.sql` makes this resilient: if every owner is deleted, the next real sign-up becomes owner again, and orphan profiles from deleted auth users are ignored and cleaned up.
+
+Email verification is disabled. Migration `0005_remove_email_verification.sql` auto-confirms new accounts and activates existing ones; also turn OFF **Confirm email** in Supabase Dashboard → Authentication → Sign In / Providers → Email so no confirmation emails are sent.
+
+Poultry houses are fully editable in **Settings > Poultry houses** (name, capacity, use, location, notes), and each house's active status can be toggled there.
+
+### Starting over from scratch
+If no one can sign in as Owner (forgotten passwords, unconfirmed accounts, or a broken role), run `supabase/fresh_start.sql` in the Supabase SQL Editor. It deletes all login accounts and leftover profiles while keeping farm settings, and re-installs the triggers. After that, sign up again — the first new account automatically becomes Owner. Clear the browser's site data (or sign out in the app) before signing up so no stale session interferes.
+
+Staff logins are created from **Employees > Staff login accounts** after the Owner signs in. This requires `SUPABASE_SERVICE_ROLE_KEY` in the server environment (Vercel → Settings → Environment Variables).
+
+To wipe demo or test workspace records and start with a clean farm, run `supabase/reset_workspace_state.sql` in the SQL editor after deploying the latest app build.
+
+## Adding staff logins
+
+Owners can create staff sign-ins directly from **Employees > Staff login accounts** (name, email, password, role). This uses the Supabase Admin API, so the server needs `SUPABASE_SERVICE_ROLE_KEY`. Managers only see the employment records directory.
 
 ## Deploying to Vercel
 
@@ -44,6 +59,7 @@ The repository is ready for Vercel (framework preset auto-detected as Next.js, b
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your Supabase publishable/anon key |
    | `NEXT_PUBLIC_SITE_URL` | your production URL, e.g. `https://vickem.vercel.app` |
+   | `SUPABASE_SERVICE_ROLE_KEY` | your Supabase service role key (server-only, never exposed) |
 
 3. Click **Deploy**. Every push to `main` redeploys automatically.
 
@@ -54,6 +70,7 @@ vercel link
 vercel env add NEXT_PUBLIC_SUPABASE_URL production
 vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production
 vercel env add NEXT_PUBLIC_SITE_URL production
+vercel env add SUPABASE_SERVICE_ROLE_KEY production
 vercel --prod
 ```
 

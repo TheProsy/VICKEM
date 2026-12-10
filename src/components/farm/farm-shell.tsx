@@ -359,18 +359,15 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
         >
           {session.mode === "supabase" && cloudStatus === "connected" ? (
             <>
-              Live Supabase workspace · signed in as{" "}
+              Online — changes save automatically. Signed in as{" "}
               <strong>{session.email ?? session.name}</strong> ({ROLE_LABELS[session.role]}).
-              Offline queue backed by IndexedDB.
             </>
           ) : cloudStatus === "schema_pending" ? (
-            <>
-              Local workspace · Supabase keys connected, awaiting database tables. Run{" "}
-              <code className="font-mono">supabase/setup.sql</code> in your Supabase SQL Editor.
-            </>
+            <>Online sync is still being set up. Your records are safe on this device.</>
           ) : (
             <>
-              Local workspace: records are saved on this device and queued in IndexedDB. Sign in with a Supabase staff account for cloud sync.
+              Offline mode — records are saved on this device. Sign in with a staff account for
+              online sync.
             </>
           )}
         </div>

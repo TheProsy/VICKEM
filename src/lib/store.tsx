@@ -15,6 +15,7 @@ import type {
   FeedIssue,
   FeedPurchase,
   FarmState,
+  FeedProduct,
   FlockMovement,
   HealthKind,
   HealthRecord,
@@ -34,6 +35,7 @@ import type {
   SaleItem,
   Session,
   Settings,
+  StaffAccount,
   Supplier,
   SupplierPayment,
   SyncItem,
@@ -59,7 +61,7 @@ import {
 } from "./offline-db"
 import { database, isSupabaseConfigured } from "./supabase"
 
-const STORAGE_KEY = "vickem-state-v3"
+const STORAGE_KEY = "vickem-state-v4"
 const SESSION_KEY = "vickem-session-v2"
 
 const uid = (): string =>
@@ -69,6 +71,31 @@ const uid = (): string =>
 
 const now = (): string => new Date().toISOString()
 const round2 = (value: number): number => Math.round(value * 100) / 100
+
+type ProfileLite = {
+  full_name?: string | null
+  role?: string | null
+  is_active?: boolean | null
+  email?: string | null
+}
+
+async function fetchSecureProfile(accessToken: string | undefined): Promise<ProfileLite | null> {
+  if (!accessToken) return null
+  try {
+    const res = await fetch("/api/auth/profile", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    })
+    if (!res.ok) return null
+    const payload = (await res.json()) as { profile?: ProfileLite }
+    return payload.profile ?? null
+  } catch {
+    return null
+  }
+}
 
 export interface FeedPurchaseInput {
   date: string
@@ -189,16 +216,28 @@ export interface FarmActions {
   adjustEggStock: (delta: number, reason: string) => void
   purchaseFeed: (input: FeedPurchaseInput) => void
   issueFeed: (input: FeedIssueInput) => void
+  updateFeedProduct: (productId: string, patch: Partial<FeedProduct>) => void
   addHealthRecord: (input: HealthInput) => void
   addVaccination: (input: VaccinationInput) => void
   completeVaccination: (id: string, administeredDate: string) => void
   addInventoryItem: (input: InventoryItemInput) => InventoryItem
+  updateInventoryItem: (itemId: string, patch: Partial<InventoryItemInput>) => void
   adjustInventory: (itemId: string, delta: number, reason: string) => void
   addCustomer: (input: Omit<Customer, "id">) => Customer
   addSupplier: (input: Omit<Supplier, "id">) => Supplier
   recordSupplierPayment: (input: SupplierPaymentInput) => void
   addEmployee: (input: Omit<Employee, "id">) => Employee
   updateEmployee: (id: string, patch: Partial<Employee>) => void
+  listStaffAccounts: () => Promise<StaffAccount[]>
+  createStaffAccount: (input: {
+    fullName: string
+    email: string
+    password: string
+    role: Role
+    phone?: string
+  }) => Promise<StaffAccount>
+  updateStaffRole: (profileId: string, role: Role) => Promise<void>
+  setStaffAccountActive: (profileId: string, active: boolean) => Promise<void>
   recordSale: (input: NewSaleInput) => Sale
   recordPayment: (input: PaymentInput) => void
   confirmPayment: (paymentId: string) => void
@@ -214,10 +253,17 @@ export interface FarmActions {
   addTask: (title: string, description: string) => void
   submitDailyReport: (notes?: string) => void
   updateSettings: (patch: Partial<Settings>) => void
-  addHouse: (name: string, capacity: number, useType?: string, locationDescription?: string) => House
+  addHouse: (
+    name: string,
+    capacity: number,
+    useType?: string,
+    locationDescription?: string,
+    notes?: string
+  ) => House
   updateHouse: (id: string, patch: Partial<House>) => void
   toggleHouseActive: (id: string) => void
   addEggUnit: (input: Omit<EggUnit, "id" | "active">) => EggUnit
+  updateEggUnit: (unitId: string, patch: Partial<Omit<EggUnit, "id">>) => void
   syncNow: () => void
   retrySyncItem: (id: string) => void
   resolveSyncConflict: (id: string, resolution: "apply" | "discard", note?: string) => void
@@ -386,11 +432,19 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     let active = true
     const stored = loadStoredState()
+    let hadLegacyState = false
     try {
-      window.localStorage.removeItem("vicfarm-state")
-      window.localStorage.removeItem("vicfarm-state-v2")
-      window.localStorage.removeItem("vickem-state-v1")
-      window.localStorage.removeItem("vickem-state-v2")
+      const legacyKeys = [
+        "vicfarm-state",
+        "vicfarm-state-v2",
+        "vickem-state-v1",
+        "vickem-state-v2",
+        "vickem-state-v3",
+      ]
+      for (const key of legacyKeys) {
+        if (window.localStorage.getItem(key)) hadLegacyState = true
+        window.localStorage.removeItem(key)
+      }
       window.localStorage.removeItem("vicfarm-session")
     } catch {
       /* ignore storage errors */
@@ -404,7 +458,13 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         readWorkspaceState(),
       ])
       if (!active) return
-      if (idbState && Array.isArray(idbState.batches)) {
+      if (hadLegacyState) {
+        const clean = JSON.parse(JSON.stringify(initialState)) as FarmState
+        writeOfflineQueue([]).catch(() => undefined)
+        writeWorkspaceState(clean).catch(() => undefined)
+        stateRef.current = clean
+        setState(clean)
+      } else if (idbState && Array.isArray(idbState.batches)) {
         const hydratedFromIdb: FarmState = {
           ...initialState,
           ...idbState,
@@ -439,12 +499,17 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
 
           const { data } = await database.auth.getSession()
           const authUser = data.session?.user
+          const accessToken = data.session?.access_token
           if (authUser && active) {
-            const { data: profile } = await database
-              .from("profiles")
-              .select("full_name, role, is_active, email")
-              .eq("id", authUser.id)
-              .maybeSingle()
+            let profile: ProfileLite | null = await fetchSecureProfile(accessToken)
+            if (!profile) {
+              const { data: storedProfile } = await database
+                .from("profiles")
+                .select("full_name, role, is_active, email")
+                .eq("id", authUser.id)
+                .maybeSingle()
+              profile = storedProfile
+            }
 
             if (profile && profile.is_active === false) {
               await database.auth.signOut()
@@ -684,29 +749,58 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       }))
     }
 
+    const autoConfirmEmail = async (email: string): Promise<boolean> => {
+      try {
+        const res = await fetch("/api/auth/confirm-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim() }),
+        })
+        return res.ok
+      } catch {
+        return false
+      }
+    }
+
     const signInWithEmail: FarmActions["signInWithEmail"] = async (
       email,
       password
     ) => {
       if (!isSupabaseConfigured)
-        fail("Supabase is not configured. Use Local workspace or check .env.local.")
-      const { data, error } = await database.auth.signInWithPassword({
+        fail("Online sign-in is not available right now. Please try again later.")
+      let signIn = await database.auth.signInWithPassword({
         email: email.trim(),
         password,
       })
+      if (signIn.error && /not confirmed/i.test(signIn.error.message)) {
+        const activated = await autoConfirmEmail(email)
+        if (activated) {
+          signIn = await database.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          })
+        }
+      }
+      const { data, error } = signIn
       if (error || !data.user) {
         fail("We could not sign you in. Check your details or reset your password.")
       }
       const user = data.user
-      const { data: profile, error: profErr } = await database
-        .from("profiles")
-        .select("full_name, role, is_active, email")
-        .eq("id", user.id)
-        .maybeSingle()
+      let profile: ProfileLite | null = await fetchSecureProfile(signIn.data.session?.access_token)
+      let profErr: { code?: string; message?: string } | null = null
+      if (!profile) {
+        const { data: storedProfile, error } = await database
+          .from("profiles")
+          .select("full_name, role, is_active, email")
+          .eq("id", user.id)
+          .maybeSingle()
+        profile = storedProfile
+        profErr = error
+      }
 
       if (profErr && (profErr.code === "42P01" || profErr.message?.includes("does not exist"))) {
         setCloudStatus("schema_pending")
-        fail("Database tables are not installed yet. Run supabase/setup.sql in your Supabase SQL Editor first.")
+        fail("The online service is still being set up. Please try again shortly.")
       }
       if (profile && profile.is_active === false) {
         await database.auth.signOut()
@@ -733,7 +827,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       password
     ) => {
       if (!isSupabaseConfigured)
-        fail("Supabase is not configured. Check .env.local.")
+        fail("Online access is not available right now. Please try again later.")
       if (!fullName.trim()) fail("Enter your full name.")
       if (password.length < 6) fail("Password must be at least 6 characters.")
       const { data, error } = await database.auth.signUp({
@@ -748,12 +842,16 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       }
       const user = data.user
       if (data.session && user) {
-        const { data: profile } = await database
-          .from("profiles")
-          .select("full_name, role")
-          .eq("id", user.id)
-          .maybeSingle()
-        const role = (profile?.role as Role) ?? "owner"
+        let profile: ProfileLite | null = await fetchSecureProfile(data.session.access_token)
+        if (!profile) {
+          const { data: storedProfile } = await database
+            .from("profiles")
+            .select("full_name, role")
+            .eq("id", user.id)
+            .maybeSingle()
+          profile = storedProfile
+        }
+        const role = (profile?.role as Role) ?? "attendant"
         const liveSession: Session = {
           userId: user.id,
           email: user.email ?? email.trim(),
@@ -766,11 +864,18 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         await hydrateFromSupabase(user.id)
         return { needsConfirmation: false, role }
       }
+      if (user) {
+        const activated = await autoConfirmEmail(email)
+        if (activated) {
+          await signInWithEmail(email, password)
+          return { needsConfirmation: false, role: sessionRef.current?.role }
+        }
+      }
       return { needsConfirmation: true }
     }
 
     const resetPassword: FarmActions["resetPassword"] = async (email) => {
-      if (!isSupabaseConfigured) fail("Supabase is not configured.")
+      if (!isSupabaseConfigured) fail("Online access is not available right now. Please try again later.")
       if (!email.trim()) fail("Enter your email address first.")
       const { error } = await database.auth.resetPasswordForEmail(email.trim(), {
         redirectTo:
@@ -1270,6 +1375,31 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       apply(() => next)
     }
 
+    const updateFeedProduct = (productId: string, patch: Partial<FeedProduct>) => {
+      const current = stateRef.current
+      const product = current.feedProducts.find((entry) => entry.id === productId)
+      if (!product) fail("Feed product not found.")
+      if (patch.name !== undefined && !patch.name.trim()) fail("Product name cannot be empty.")
+      if (patch.bagSizeKg !== undefined && patch.bagSizeKg <= 0)
+        fail("Bag size must be greater than zero.")
+      if (patch.openingKg !== undefined && patch.openingKg < 0)
+        fail("Opening quantity cannot be negative.")
+      if (patch.minKg !== undefined && patch.minKg < 0)
+        fail("Minimum stock cannot be negative.")
+      const next = finish(
+        {
+          ...current,
+          feedProducts: current.feedProducts.map((entry) =>
+            entry.id === productId ? { ...entry, ...patch, name: patch.name?.trim() ?? entry.name } : entry
+          ),
+        },
+        "update",
+        "Feed",
+        `Feed product ${product.name} updated`
+      )
+      apply(() => next)
+    }
+
     const addHealthRecord = (input: HealthInput) => {
       const current = stateRef.current
       if (!input.batchId) fail("Select a batch.")
@@ -1344,6 +1474,31 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       )
       apply(() => next)
       return item
+    }
+
+    const updateInventoryItem = (itemId: string, patch: Partial<InventoryItemInput>) => {
+      const current = stateRef.current
+      const item = current.inventoryItems.find((entry) => entry.id === itemId)
+      if (!item) fail("Inventory item not found.")
+      if (patch.name !== undefined && !patch.name.trim()) fail("Item name cannot be empty.")
+      if (patch.openingQty !== undefined && patch.openingQty < 0)
+        fail("Opening quantity cannot be negative.")
+      if (patch.minQty !== undefined && patch.minQty < 0)
+        fail("Minimum stock cannot be negative.")
+      const next = finish(
+        {
+          ...current,
+          inventoryItems: current.inventoryItems.map((entry) =>
+            entry.id === itemId
+              ? { ...entry, ...patch, name: patch.name?.trim() ?? entry.name }
+              : entry
+          ),
+        },
+        "update",
+        "Inventory",
+        `Inventory item ${item.name} updated`
+      )
+      apply(() => next)
     }
 
     const adjustInventory = (itemId: string, delta: number, reason: string) => {
@@ -1470,6 +1625,142 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         `${employee.name} updated (${patch.role ?? patch.active !== undefined ? "role/status" : "details"})`
       )
       apply(() => next)
+    }
+
+    const listStaffAccounts: FarmActions["listStaffAccounts"] = async () => {
+      if (!isSupabaseConfigured) fail("Online access is not available right now. Please try again later.")
+      if (sessionRef.current?.mode !== "supabase")
+        fail("Sign in with your owner account to view staff logins.")
+      const { data: authData } = await database.auth.getSession()
+      const token = authData.session?.access_token
+      if (!token) fail("Your session has expired. Sign in again.")
+      const res = await fetch("/api/employees", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string
+        accounts?: StaffAccount[]
+      }
+      if (!res.ok || !payload.accounts) {
+        fail(payload.error || "Could not load staff accounts. Please try again.")
+      }
+      return payload.accounts
+    }
+
+    const createStaffAccount: FarmActions["createStaffAccount"] = async (input) => {
+      if (!isSupabaseConfigured) fail("Online access is not available right now. Please try again later.")
+      if (sessionRef.current?.mode !== "supabase")
+        fail("Sign in with your owner account to add staff logins.")
+      const { data: authData } = await database.auth.getSession()
+      const token = authData.session?.access_token
+      if (!token) fail("Your session has expired. Sign in again.")
+      const res = await fetch("/api/employees", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(input),
+      })
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string
+        account?: StaffAccount
+      }
+      if (!res.ok || !payload.account) {
+        fail(payload.error || "Could not create the staff account.")
+      }
+      apply((current) => ({
+        ...current,
+        activity: [
+          {
+            id: uid(),
+            at: now(),
+            actor: sessionRef.current?.name ?? "Owner",
+            role: sessionRef.current?.role ?? "owner",
+            action: "create",
+            module: "Access",
+            details: `Staff login created for ${input.fullName.trim()} (${input.role})`,
+          },
+          ...current.activity,
+        ].slice(0, 300),
+      }))
+      return payload.account
+    }
+
+    const updateStaffRole: FarmActions["updateStaffRole"] = async (profileId, role) => {
+      if (!isSupabaseConfigured) fail("Online access is not available right now. Please try again later.")
+      if (sessionRef.current?.mode !== "supabase")
+        fail("Sign in with your owner account to change staff roles.")
+      if (sessionRef.current?.userId === profileId && role !== "owner")
+        fail("You cannot remove your own owner access.")
+      const { data: authData } = await database.auth.getSession()
+      const token = authData.session?.access_token
+      if (!token) fail("Your session has expired. Sign in again.")
+      const res = await fetch("/api/employees", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ profileId, role }),
+      })
+      const payload = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) fail(payload.error || "Could not update the staff role.")
+      apply((current) => ({
+        ...current,
+        activity: [
+          {
+            id: uid(),
+            at: now(),
+            actor: sessionRef.current?.name ?? "Owner",
+            role: sessionRef.current?.role ?? "owner",
+            action: "update",
+            module: "Access",
+            details: `Staff role changed to ${role}`,
+          },
+          ...current.activity,
+        ].slice(0, 300),
+      }))
+    }
+
+    const setStaffAccountActive: FarmActions["setStaffAccountActive"] = async (
+      profileId,
+      active
+    ) => {
+      if (!isSupabaseConfigured) fail("Online access is not available right now. Please try again later.")
+      if (sessionRef.current?.mode !== "supabase")
+        fail("Sign in with your owner account to change staff access.")
+      if (sessionRef.current?.userId === profileId && !active)
+        fail("You cannot disable your own account.")
+      const { data: authData } = await database.auth.getSession()
+      const token = authData.session?.access_token
+      if (!token) fail("Your session has expired. Sign in again.")
+      const res = await fetch("/api/employees", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ profileId, isActive: active }),
+      })
+      const payload = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) fail(payload.error || "Could not update the staff account.")
+      apply((current) => ({
+        ...current,
+        activity: [
+          {
+            id: uid(),
+            at: now(),
+            actor: sessionRef.current?.name ?? "Owner",
+            role: sessionRef.current?.role ?? "owner",
+            action: "update",
+            module: "Access",
+            details: `Staff login ${active ? "enabled" : "disabled"}`,
+          },
+          ...current.activity,
+        ].slice(0, 300),
+      }))
     }
 
     const recordSale = (input: NewSaleInput): Sale => {
@@ -1975,7 +2266,8 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       name: string,
       capacity: number,
       useType?: string,
-      locationDescription?: string
+      locationDescription?: string,
+      notes?: string
     ): House => {
       const current = stateRef.current
       if (!name.trim()) fail("Enter a house name.")
@@ -1987,6 +2279,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         active: true,
         useType: useType?.trim() || undefined,
         locationDescription: locationDescription?.trim() || undefined,
+        notes: notes?.trim() || undefined,
       }
       const next = finish(
         { ...current, houses: [...current.houses, house] },
@@ -2002,19 +2295,32 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       const current = stateRef.current
       const house = current.houses.find((h) => h.id === id)
       if (!house) fail("House not found.")
+      if (patch.name !== undefined && !patch.name.trim()) fail("Enter a house name.")
       if (patch.active === false && houseLiveBirds(current, id) > 0) {
         fail(
           `${house.name} still holds ${houseLiveBirds(current, id)} live birds. Transfer or close active batches first.`
         )
       }
+      const merged: House = { ...house, ...patch }
+      if (patch.name !== undefined) {
+        merged.name = merged.name.trim()
+        if (patch.code === undefined) {
+          merged.code = merged.name.toUpperCase().replace(/\s+/g, "-")
+        }
+      }
+      if (patch.useType !== undefined) merged.useType = patch.useType.trim() || undefined
+      if (patch.locationDescription !== undefined)
+        merged.locationDescription = patch.locationDescription.trim() || undefined
+      if (patch.notes !== undefined) merged.notes = patch.notes.trim() || undefined
+      if (patch.capacity !== undefined) merged.capacity = Math.max(0, patch.capacity || 0)
       const next = finish(
         {
           ...current,
-          houses: current.houses.map((h) => (h.id === id ? { ...h, ...patch } : h)),
+          houses: current.houses.map((h) => (h.id === id ? merged : h)),
         },
         "update",
         "Settings",
-        `${house.name} updated`
+        `${merged.name} updated`
       )
       apply(() => next)
     }
@@ -2040,6 +2346,30 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       )
       apply(() => next)
       return unit
+    }
+
+    const updateEggUnit = (unitId: string, patch: Partial<Omit<EggUnit, "id">>) => {
+      const current = stateRef.current
+      const unit = current.eggUnits.find((entry) => entry.id === unitId)
+      if (!unit) fail("Egg unit not found.")
+      if (patch.name !== undefined && !patch.name.trim()) fail("Unit name cannot be empty.")
+      if (patch.eggsPerUnit !== undefined && patch.eggsPerUnit <= 0)
+        fail("Eggs per unit must be greater than zero.")
+      if (patch.price !== undefined && patch.price < 0) fail("Price cannot be negative.")
+      const next = finish(
+        {
+          ...current,
+          eggUnits: current.eggUnits.map((entry) =>
+            entry.id === unitId
+              ? { ...entry, ...patch, name: patch.name?.trim() ?? entry.name }
+              : entry
+          ),
+        },
+        "update",
+        "Settings",
+        `Egg unit ${unit.name} updated`
+      )
+      apply(() => next)
     }
 
     const syncNow = () => {
@@ -2170,12 +2500,41 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     }
 
     const resetDemo = () => {
-      window.localStorage.removeItem(STORAGE_KEY)
+      if (sessionRef.current?.mode === "supabase" && sessionRef.current.role !== "owner")
+        fail("Only the farm owner can reset the workspace.")
       const next = JSON.parse(JSON.stringify(initialState)) as FarmState
+      try {
+        window.localStorage.removeItem(STORAGE_KEY)
+        window.localStorage.removeItem("vickem-state-v3")
+      } catch {
+        /* ignore storage errors */
+      }
       writeOfflineQueue([]).catch(() => undefined)
       writeWorkspaceState(next).catch(() => undefined)
       stateRef.current = next
       setState(next)
+      if (
+        isSupabaseConfigured &&
+        onlineRef.current &&
+        sessionRef.current?.mode === "supabase" &&
+        sessionRef.current.userId
+      ) {
+        const stamp = now()
+        database
+          .from("farm_workspace_state")
+          .upsert({
+            id: 1,
+            state: next,
+            updated_at: stamp,
+            updated_by: sessionRef.current.userId,
+          })
+          .then(
+            ({ error }) => {
+              if (!error) cloudUpdatedAtRef.current = stamp
+            },
+            () => undefined
+          )
+      }
     }
 
     return {
@@ -2192,16 +2551,22 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       adjustEggStock,
       purchaseFeed,
       issueFeed,
+      updateFeedProduct,
       addHealthRecord,
       addVaccination,
       completeVaccination,
       addInventoryItem,
+      updateInventoryItem,
       adjustInventory,
       addCustomer,
       addSupplier,
       recordSupplierPayment,
       addEmployee,
       updateEmployee,
+      listStaffAccounts,
+      createStaffAccount,
+      updateStaffRole,
+      setStaffAccountActive,
       recordSale,
       recordPayment,
       confirmPayment,
@@ -2221,6 +2586,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       updateHouse,
       toggleHouseActive,
       addEggUnit,
+      updateEggUnit,
       syncNow,
       retrySyncItem,
       resolveSyncConflict,

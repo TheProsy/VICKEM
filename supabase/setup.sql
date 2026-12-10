@@ -56,7 +56,7 @@ CREATE TABLE farm_settings (
   country TEXT DEFAULT 'NG',
   whatsapp_number TEXT DEFAULT '2347067477972',
   currency TEXT DEFAULT 'NGN',
-  currency_symbol TEXT DEFAULT 'â‚¦',
+  currency_symbol TEXT DEFAULT '₦',
   timezone TEXT DEFAULT 'Africa/Lagos',
   logo_url TEXT,
   hero_image_url TEXT,
@@ -66,7 +66,7 @@ CREATE TABLE farm_settings (
   social_facebook TEXT,
   social_tiktok TEXT,
   -- Egg sale configuration
-  egg_sale_units JSONB DEFAULT '[[{"name":"tray","eggs_per_unit":30},{"name":"crate","eggs_per_unit":30}]]'::jsonb,
+  egg_sale_units JSONB DEFAULT '[{"name":"tray","eggs_per_unit":30},{"name":"crate","eggs_per_unit":30}]'::jsonb,
   live_bird_sale_basis TEXT DEFAULT 'per_bird' CHECK (live_bird_sale_basis IN ('per_bird','by_weight')),
   low_feed_threshold INTEGER DEFAULT 20, -- percentage
   -- Notifications config
@@ -927,7 +927,7 @@ INSERT INTO role_permissions (role, permission_key, allowed) VALUES
 
 -- 18.4 Insert initial farm_settings row (id=1 forced by CHECK)
 INSERT INTO farm_settings (id, farm_name, tagline, phone, whatsapp_number, email, address, city, state, currency, currency_symbol, timezone, egg_sale_units) VALUES
-  (1, 'VICKEM Farms Ltd', 'Healthy Birds. Fresh Food.', '07067477972', '2347067477972', 'vickemcom@gmail.com', 'Ajaokuta Road', 'Lokoja', 'Kogi State', 'NGN', 'â‚¦', 'Africa/Lagos',
+  (1, 'VICKEM Farms Ltd', 'Healthy Birds. Fresh Food.', '07067477972', '2347067477972', 'vickemcom@gmail.com', 'Ajaokuta Road', 'Lokoja', 'Kogi State', 'NGN', '₦', 'Africa/Lagos',
    '[{"name":"tray","eggs_per_unit":30},{"name":"crate","eggs_per_unit":30}]'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
@@ -1015,22 +1015,21 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_count INTEGER;
-  v_role public.user_role;
+  v_has_owner BOOLEAN;
 BEGIN
-  SELECT COUNT(*) INTO v_count FROM public.profiles;
-  IF v_count = 0 THEN
-    v_role := 'owner';
-  ELSE
-    v_role := 'attendant';
-  END IF;
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    JOIN auth.users u ON u.id = p.id
+    WHERE p.role = 'owner' AND p.is_active = true
+  ) INTO v_has_owner;
 
   INSERT INTO public.profiles (id, full_name, email, role, is_active)
   VALUES (
     NEW.id,
     COALESCE(NULLIF(NEW.raw_user_meta_data->>'full_name', ''), split_part(NEW.email, '@', 1), 'Staff member'),
     NEW.email,
-    v_role,
+    CASE WHEN v_has_owner THEN 'attendant'::public.user_role ELSE 'owner'::public.user_role END,
     true
   )
   ON CONFLICT (id) DO UPDATE
@@ -1045,6 +1044,25 @@ DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- Auto-confirm new accounts: email verification is disabled for this farm.
+CREATE OR REPLACE FUNCTION public.auto_confirm_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  NEW.email_confirmed_at := COALESCE(NEW.email_confirmed_at, now());
+  NEW.updated_at := COALESCE(NEW.updated_at, now());
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS auto_confirm_new_user ON auth.users;
+CREATE TRIGGER auto_confirm_new_user
+  BEFORE INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.auto_confirm_new_user();
 
 -- ---------------------------------------------------------------------------
 -- 2. Permission Helper (Single source of truth for RLS)

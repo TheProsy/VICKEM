@@ -19,7 +19,8 @@ import {
 import { useFarm } from "@/lib/store"
 import { useToast } from "@/components/ui/toast"
 import { can } from "@/lib/permissions"
-import type { Settings } from "@/lib/types"
+import type { EggUnit, FeedProduct, House, Settings } from "@/lib/types"
+import type { InventoryItemInput } from "@/lib/store"
 import { naira } from "@/lib/format"
 
 export default function SettingsPage() {
@@ -28,7 +29,14 @@ export default function SettingsPage() {
   const router = useRouter()
   const [form, setForm] = useState<Settings>(state.settings)
   const [houseOpen, setHouseOpen] = useState(false)
-  const [house, setHouse] = useState({ name: "", capacity: "" })
+  const [editingHouseId, setEditingHouseId] = useState<string | null>(null)
+  const [house, setHouse] = useState({
+    name: "",
+    capacity: "",
+    useType: "",
+    locationDescription: "",
+    notes: "",
+  })
   const [unitOpen, setUnitOpen] = useState(false)
   const [unit, setUnit] = useState({
     name: "",
@@ -36,6 +44,15 @@ export default function SettingsPage() {
     eggsPerUnit: "30",
     price: "",
   })
+  const [eggUnitEdits, setEggUnitEdit] = useState<
+    Record<string, Partial<Omit<EggUnit, "id">>>
+  >({})
+  const [feedProductEdits, setFeedProductEdit] = useState<
+    Record<string, Partial<FeedProduct>>
+  >({})
+  const [inventoryItemEdits, setInventoryItemEdit] = useState<
+    Record<string, Partial<InventoryItemInput>>
+  >({})
 
   if (!session) return <FarmShell>{null}</FarmShell>
 
@@ -55,15 +72,59 @@ export default function SettingsPage() {
     })
   }
 
+  const emptyHouseForm = () => ({
+    name: "",
+    capacity: "",
+    useType: "",
+    locationDescription: "",
+    notes: "",
+  })
+
+  const openAddHouse = () => {
+    setEditingHouseId(null)
+    setHouse(emptyHouseForm())
+    setHouseOpen(true)
+  }
+
+  const openEditHouse = (entry: House) => {
+    setEditingHouseId(entry.id)
+    setHouse({
+      name: entry.name,
+      capacity: String(entry.capacity),
+      useType: entry.useType ?? "",
+      locationDescription: entry.locationDescription ?? "",
+      notes: entry.notes ?? "",
+    })
+    setHouseOpen(true)
+  }
+
   const saveHouse = () => {
     try {
-      actions.addHouse(house.name, Number(house.capacity))
-      toast({ title: "House added", description: house.name })
+      if (editingHouseId) {
+        actions.updateHouse(editingHouseId, {
+          name: house.name,
+          capacity: Number(house.capacity),
+          useType: house.useType,
+          locationDescription: house.locationDescription,
+          notes: house.notes,
+        })
+        toast({ title: "House updated", description: house.name })
+      } else {
+        actions.addHouse(
+          house.name,
+          Number(house.capacity),
+          house.useType,
+          house.locationDescription,
+          house.notes
+        )
+        toast({ title: "House added", description: house.name })
+      }
       setHouseOpen(false)
-      setHouse({ name: "", capacity: "" })
+      setEditingHouseId(null)
+      setHouse(emptyHouseForm())
     } catch (error) {
       toast({
-        title: "Could not add house",
+        title: editingHouseId ? "Could not update house" : "Could not add house",
         description: error instanceof Error ? error.message : "Check the values.",
         variant: "destructive",
       })
@@ -215,12 +276,6 @@ export default function SettingsPage() {
                 </label>
               </div>
             </div>
-            <Field label="Public message">
-              <TextArea
-                value={form.tagline}
-                onChange={(event) => setForm({ ...form, tagline: event.target.value })}
-              />
-            </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Public eggs status">
                 <TextInput
@@ -266,7 +321,7 @@ export default function SettingsPage() {
             action={
               <button
                 type="button"
-                onClick={() => setHouseOpen(true)}
+                onClick={openAddHouse}
                 className="inline-flex items-center gap-1 text-xs font-medium text-forest-700 hover:underline"
               >
                 <Plus className="h-3.5 w-3.5" /> Add house
@@ -278,12 +333,27 @@ export default function SettingsPage() {
               keyOf={(entry) => entry.id}
               compact
               columns={[
-                { header: "House", cell: (entry) => entry.name },
-                { header: "Code", cell: (entry) => entry.code },
+                {
+                  header: "House",
+                  cell: (entry) => (
+                    <div>
+                      <p className="font-medium text-stone-900">{entry.name}</p>
+                      <p className="text-[11px] text-stone-400">{entry.code}</p>
+                    </div>
+                  ),
+                },
                 {
                   header: "Capacity",
                   align: "right",
                   cell: (entry) => entry.capacity.toLocaleString(),
+                },
+                {
+                  header: "Use",
+                  cell: (entry) => entry.useType || "—",
+                },
+                {
+                  header: "Location",
+                  cell: (entry) => entry.locationDescription || "—",
                 },
                 {
                   header: "Status",
@@ -293,6 +363,13 @@ export default function SettingsPage() {
                       <Badge tone={entry.active ? "green" : "neutral"}>
                         {entry.active ? "Active" : "Inactive"}
                       </Badge>
+                      <button
+                        type="button"
+                        onClick={() => openEditHouse(entry)}
+                        className="rounded border border-stone-300 px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-50"
+                      >
+                        Edit
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -365,13 +442,13 @@ export default function SettingsPage() {
             />
           </Card>
 
-          <Card title="Workspace & Cloud Sync">
+          <Card title="Workspace &amp; Online Sync">
             <p className="text-sm text-stone-600">
               {cloudStatus === "connected" && session.mode === "supabase"
-                ? "Connected to Supabase PostgreSQL. Changes sync automatically when online."
+                ? "Your farm is connected online. Changes save automatically."
                 : cloudStatus === "schema_pending"
-                  ? "Supabase credentials are configured in .env.local, but tables are not installed yet. Paste supabase/setup.sql into the Supabase SQL Editor and run it."
-                  : "Running in local browser mode. Sign in with a Supabase staff account to sync across devices."}
+                  ? "The online service is still being set up. Your records are safe on this device."
+                  : "Offline mode — records are saved on this device. Sign in with a staff account to sync."}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -379,16 +456,31 @@ export default function SettingsPage() {
                 onClick={() => {
                   if (
                     window.confirm(
-                      "Clear all local workspace records and restore a clean empty farm?"
+                      "Reset all farm records and start with a clean, empty farm? This deletes every flock, batch, sale, expense, feed, inventory and staff record everywhere, and cannot be undone."
                     )
                   ) {
-                    actions.resetDemo()
-                    toast({ title: "Workspace cleared", description: "Clean empty farm restored." })
+                    try {
+                      actions.resetDemo()
+                      toast({
+                        title: "Workspace reset",
+                        description:
+                          session.mode === "supabase"
+                            ? "A clean, empty farm was restored on this device and online."
+                            : "A clean, empty farm was restored on this device.",
+                      })
+                    } catch (error) {
+                      toast({
+                        title: "Could not reset workspace",
+                        description:
+                          error instanceof Error ? error.message : "Only the owner can do this.",
+                        variant: "destructive",
+                      })
+                    }
                   }
                 }}
                 className="inline-flex items-center gap-1 rounded-md border border-danger-500 px-3 py-2 text-sm font-medium text-danger-500 hover:bg-red-50"
               >
-                <RotateCcw className="h-4 w-4" /> Clear local workspace
+                <RotateCcw className="h-4 w-4" /> Reset all farm records
               </button>
               <button
                 type="button"
@@ -403,12 +495,242 @@ export default function SettingsPage() {
             </div>
           </Card>
         </div>
-      </div>
 
+        <Card title="Prices &amp; Rates">
+          <p className="text-sm text-stone-600 mb-4">
+            Update prices and stock thresholds that change over time. These apply to
+            public listings, stock alerts, and financial summaries.
+          </p>
+
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-sm font-semibold text-forest-900 mb-3">
+                Egg unit prices
+              </h3>
+              <div className="grid gap-2 sm:grid-cols-4">
+                {state.eggUnits.map((unit) => (
+                  <div
+                    key={unit.id}
+                    className="flex flex-col gap-2 p-3 rounded-lg border border-stone-200 bg-stone-50"
+                  >
+                    <span className="text-sm font-medium text-charcoal-700">
+                      {unit.name}
+                    </span>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        value={unit.price.toString()}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isNaN(value)) {
+                            setEggUnitEdit(prev => ({ ...prev, [unit.id]: { price: value } }))
+                          }
+                        }}
+                        className="w-24 rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+                        placeholder="0"
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        value={unit.eggsPerUnit.toString()}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isNaN(value) && value > 0) {
+                            setEggUnitEdit(prev => ({ ...prev, [unit.id]: { eggsPerUnit: value } }))
+                          }
+                        }}
+                        className="w-24 rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+                        placeholder="30"
+                      />
+                      <label className="flex items-center gap-1 text-xs text-stone-500">
+                        <input
+                          type="checkbox"
+                          checked={unit.active}
+                          onChange={() =>
+                            setEggUnitEdit(prev => ({ ...prev, [unit.id]: { active: !unit.active } }))
+                          }
+                        />
+                        {unit.active ? "Active" : "Inactive"}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          actions.updateEggUnit(
+                            unit.id,
+                            eggUnitEdits[unit.id] ?? {}
+                          )
+                          setEggUnitEdit(prev => { const next = { ...prev }; delete next[unit.id]; return next })
+                          toast({
+                            title: "Price updated",
+                            description: `${unit.name} price saved.`,
+                          })
+                        }}
+                        className="rounded-lg bg-forest-700 px-2 py-1.5 text-xs text-white hover:bg-forest-600 disabled:opacity-50"
+                        disabled={
+                          !eggUnitEdits[unit.id] ||
+                          Object.keys(eggUnitEdits[unit.id]).length === 0
+                        }
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold text-forest-900 mb-3">
+                Feed product bag size &amp; stock
+              </h3>
+              <div className="grid gap-2 sm:grid-cols-4">
+                {state.feedProducts.map((product) => (
+                  <div
+                    key={product.id}
+                    className="flex flex-col gap-2 p-3 rounded-lg border border-stone-200 bg-stone-50"
+                  >
+                    <span className="text-sm font-medium text-charcoal-700">
+                      {product.name}
+                    </span>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        value={product.bagSizeKg.toString()}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isNaN(value) && value > 0) {
+                            setFeedProductEdit(prev => ({ ...prev, [product.id]: { bagSizeKg: value } }))
+                          }
+                        }}
+                        className="w-24 rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+                        placeholder="25"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={product.minKg.toString()}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isNaN(value) && value >= 0) {
+                            setFeedProductEdit(prev => ({ ...prev, [product.id]: { minKg: value } }))
+                          }
+                        }}
+                        className="w-24 rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+                        placeholder="150"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          actions.updateFeedProduct(
+                            product.id,
+                            feedProductEdits[product.id] ?? {}
+                          )
+                          setFeedProductEdit(prev => { const next = { ...prev }; delete next[product.id]; return next })
+                          toast({
+                            title: "Feed product updated",
+                            description: `${product.name} bag size/min stock saved.`,
+                          })
+                        }}
+                        className="rounded-lg bg-forest-700 px-2 py-1.5 text-xs text-white hover:bg-forest-600 disabled:opacity-50"
+                        disabled={
+                          !feedProductEdits[product.id] ||
+                          Object.keys(feedProductEdits[product.id]).length === 0
+                        }
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {state.feedProducts.length === 0 && (
+                  <p className="text-sm text-stone-500">
+                    No feed products configured yet. Add one in Feed Management.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold text-forest-900 mb-3">
+                Inventory item stock thresholds
+              </h3>
+              <div className="grid gap-2 sm:grid-cols-4">
+                {state.inventoryItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-2 p-3 rounded-lg border border-stone-200 bg-stone-50"
+                  >
+                    <span className="text-sm font-medium text-charcoal-700">
+                      {item.name}
+                    </span>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        value={item.openingQty.toString()}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isNaN(value) && value >= 0) {
+                            setInventoryItemEdit(prev => ({ ...prev, [item.id]: { openingQty: value } }))
+                          }
+                        }}
+                        className="w-24 rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+                        placeholder="0"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={item.minQty.toString()}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isNaN(value) && value >= 0) {
+                            setInventoryItemEdit(prev => ({ ...prev, [item.id]: { minQty: value } }))
+                          }
+                        }}
+                        className="w-24 rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+                        placeholder="0"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          actions.updateInventoryItem(
+                            item.id,
+                            inventoryItemEdits[item.id] ?? {}
+                          )
+                          setInventoryItemEdit(prev => { const next = { ...prev }; delete next[item.id]; return next })
+                          toast({
+                            title: "Inventory item updated",
+                            description: `${item.name} opening qty/min stock saved.`,
+                          })
+                        }}
+                        className="rounded-lg bg-forest-700 px-2 py-1.5 text-xs text-white hover:bg-forest-600 disabled:opacity-50"
+                        disabled={
+                          !inventoryItemEdits[item.id] ||
+                          Object.keys(inventoryItemEdits[item.id]).length === 0
+                        }
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {state.inventoryItems.length === 0 && (
+                  <p className="text-sm text-stone-500">
+                    No inventory items configured yet. Add one in Inventory
+                    Management.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
       <Modal
         open={houseOpen}
         onClose={() => setHouseOpen(false)}
-        title="Add poultry house"
+        title={editingHouseId ? "Edit poultry house" : "Add poultry house"}
         footer={
           <div className="flex justify-end gap-2">
             <button
@@ -423,7 +745,7 @@ export default function SettingsPage() {
               onClick={saveHouse}
               className="rounded-md bg-forest-700 px-4 py-2 text-sm font-medium text-white"
             >
-              Add house
+              {editingHouseId ? "Save changes" : "Add house"}
             </button>
           </div>
         }
@@ -436,14 +758,39 @@ export default function SettingsPage() {
               placeholder="e.g. House E"
             />
           </Field>
-          <Field label="Capacity (birds)">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Capacity (birds)">
+              <TextInput
+                type="number"
+                min={0}
+                value={house.capacity}
+                onChange={(event) =>
+                  setHouse({ ...house, capacity: event.target.value })
+                }
+              />
+            </Field>
+            <Field label="Use (e.g. layers, broilers)">
+              <TextInput
+                value={house.useType}
+                onChange={(event) => setHouse({ ...house, useType: event.target.value })}
+                placeholder="Layers"
+              />
+            </Field>
+          </div>
+          <Field label="Location / description">
             <TextInput
-              type="number"
-              min={1}
-              value={house.capacity}
+              value={house.locationDescription}
               onChange={(event) =>
-                setHouse({ ...house, capacity: event.target.value })
+                setHouse({ ...house, locationDescription: event.target.value })
               }
+              placeholder="e.g. Behind the feed store"
+            />
+          </Field>
+          <Field label="Notes">
+            <TextArea
+              value={house.notes}
+              onChange={(event) => setHouse({ ...house, notes: event.target.value })}
+              placeholder="Optional notes about this house"
             />
           </Field>
         </div>

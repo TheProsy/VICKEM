@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@supabase/supabase-js"
+import { database, isSupabaseConfigured } from "@/lib/supabase"
 
 const RATE_WINDOW_MS = 60_000
 const MAX_REQUESTS_PER_WINDOW = 5
@@ -22,7 +22,29 @@ function isRateLimited(ip: string): boolean {
   return false
 }
 
+function isOriginAllowed(origin: string | null): boolean {
+  if (!origin) return false
+  try {
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
+    if (!siteUrl) return false
+    const allowed = new URL(siteUrl).origin
+    return new URL(origin).origin === allowed
+  } catch {
+    return false
+  }
+}
+
 export async function POST(request: Request) {
+  // CSRF: require same-origin requests from the browser
+  const origin = request.headers.get("origin")
+  const referer = request.headers.get("referer")
+  if (!isOriginAllowed(origin) && !isOriginAllowed(referer)) {
+    return NextResponse.json(
+      { error: "Request origin not allowed." },
+      { status: 403 }
+    )
+  }
+
   const forwardedFor = request.headers.get("x-forwarded-for") ?? ""
   const ip = forwardedFor.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown"
 
@@ -45,6 +67,44 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, ref: "ignored" })
   }
 
+  // Turnstile verification (enforced only when secret key is configured)
+  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY
+  const turnstileToken =
+    typeof body.turnstileToken === "string" ? body.turnstileToken : ""
+  if (turnstileSecret) {
+    if (!turnstileToken) {
+      return NextResponse.json(
+        { error: "Verification token missing. Please refresh and try again." },
+        { status: 400 }
+      )
+    }
+    try {
+      const verifyRes = await fetch(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: `secret=${encodeURIComponent(turnstileSecret)}&response=${encodeURIComponent(turnstileToken)}`,
+        }
+      )
+      const verifyJson = (await verifyRes.json()) as {
+        success?: boolean
+        "error-codes"?: string[]
+      }
+      if (!verifyJson.success) {
+        return NextResponse.json(
+          { error: "Verification failed. Please try again." },
+          { status: 400 }
+        )
+      }
+    } catch {
+      return NextResponse.json(
+        { error: "Unable to verify request right now." },
+        { status: 502 }
+      )
+    }
+  }
+
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : ""
   const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 40) : ""
   const email = typeof body.email === "string" ? body.email.trim().slice(0, 140) : ""
@@ -62,17 +122,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please enter a valid phone number." }, { status: 400 })
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (supabaseUrl && supabaseKey && !supabaseUrl.includes("placeholder")) {
+  if (isSupabaseConfigured) {
     try {
-      const client = createClient(supabaseUrl, supabaseKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      })
-      const { data, error } = await client.rpc("submit_website_enquiry", {
+      const { data, error } = await database.rpc("submit_website_enquiry", {
         p_name: name,
         p_phone: phone,
         p_email: email || null,

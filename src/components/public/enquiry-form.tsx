@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { CheckCircle2, MessageCircle } from "lucide-react"
 import { useFarm } from "@/lib/store"
@@ -26,8 +26,11 @@ function emptyForm() {
     message: "",
     consent: false,
     website: "", // honeypot anti-spam field
+    turnstileToken: "",
   }
 }
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 export function EnquiryForm({
   compact = false,
@@ -44,6 +47,43 @@ export function EnquiryForm({
   const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [lastSentAt, setLastSentAt] = useState(0)
+  const turnstileRef = useRef<HTMLDivElement>(null)
+  const turnstileWidgetId = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || !turnstileRef.current) return
+    if ((window as any).turnstile) {
+      turnstileWidgetId.current = (window as any).turnstile.render(
+        turnstileRef.current,
+        { sitekey: TURNSTILE_SITE_KEY }
+      )
+    } else {
+      const script = document.createElement("script")
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+      script.async = true
+      script.defer = true
+      script.onload = () => {
+        turnstileWidgetId.current = (window as any).turnstile.render(
+          turnstileRef.current,
+          { sitekey: TURNSTILE_SITE_KEY }
+        )
+      }
+      document.head.appendChild(script)
+    }
+    return () => {
+      if (turnstileWidgetId.current !== null && (window as any).turnstile) {
+        ;(window as any).turnstile.remove(turnstileWidgetId.current)
+        turnstileWidgetId.current = null
+      }
+    }
+  }, [])
+
+  const resetTurnstile = () => {
+    if (turnstileWidgetId.current !== null && (window as any).turnstile) {
+      ;(window as any).turnstile.reset(turnstileWidgetId.current)
+    }
+    setForm({ ...form, turnstileToken: "" })
+  }
 
   const submit = async () => {
     if (submitting) return
@@ -65,6 +105,10 @@ export function EnquiryForm({
       if (!form.consent)
         throw new Error("Please agree to be contacted about your enquiry.")
 
+      if (TURNSTILE_SITE_KEY && !form.turnstileToken) {
+        throw new Error("Please complete the verification step.")
+      }
+
       if (typeof navigator === "undefined" || navigator.onLine) {
         const res = await fetch("/api/enquiry", {
           method: "POST",
@@ -79,9 +123,10 @@ export function EnquiryForm({
             preference: form.preference,
             message: form.message,
             website: form.website,
+            turnstileToken: form.turnstileToken,
           }),
         })
-        if (res.status === 429 || res.status === 400) {
+        if (res.status === 429 || res.status === 400 || res.status === 403) {
           const payload = (await res.json().catch(() => ({}))) as { error?: string }
           throw new Error(payload.error || "Please check your enquiry details.")
         }
@@ -103,6 +148,7 @@ export function EnquiryForm({
       setLastSentAt(Date.now())
       setSent(true)
       setForm(emptyForm())
+      resetTurnstile()
       toast({
         title: "Enquiry received",
         description: "The farm team will contact you to confirm availability.",
@@ -282,6 +328,15 @@ export function EnquiryForm({
             . Sending this form does not reserve stock.
           </span>
         </label>
+
+        {TURNSTILE_SITE_KEY && (
+          <div className="mt-3">
+            <label className="block text-xs font-medium text-charcoal-700 mb-1">
+              Verification
+            </label>
+            <div ref={turnstileRef} className="mb-2" />
+          </div>
+        )}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <button

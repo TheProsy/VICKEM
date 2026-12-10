@@ -18,7 +18,7 @@ export function batchLive(state: FarmState, batchId: string): number {
   const movements = (state.flockMovements ?? []).filter(
     (entry) => entry.batchId === batchId
   )
-  if (movements.some((entry) => entry.type === "opening")) {
+  if (movements.length > 0) {
     const net = movements.reduce((sum, entry) => sum + entry.qty, 0)
     return Math.max(0, net)
   }
