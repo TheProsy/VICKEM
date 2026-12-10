@@ -40,7 +40,7 @@ export function Card({
   return (
     <section
       className={cn(
-        "rounded-xl border border-stone-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md",
+        "rounded-xl border border-stone-200 bg-white p-5 shadow-sm transition-[box-shadow,border-color] duration-200 hover:border-stone-300 hover:shadow-md",
         className
       )}
     >
@@ -78,7 +78,7 @@ export function Stat({
   tone?: keyof typeof statTones
 }) {
   return (
-    <div className="card-3d rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
+    <div className="card-3d animate-rise-in rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
       <p className="text-sm font-medium text-stone-500">{label}</p>
       <p className={cn("mt-2 break-words text-2xl font-bold", statTones[tone])}>
         {value}
@@ -143,7 +143,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center"
+      className="fixed inset-0 z-[70] flex animate-fade-in items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center"
       onMouseDown={onClose}
     >
       <div
@@ -151,7 +151,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "my-4 flex max-h-[90vh] w-full flex-col rounded-xl bg-white shadow-2xl sm:my-8",
+          "my-4 flex max-h-[90vh] w-full animate-pop-in flex-col rounded-xl bg-white shadow-2xl sm:my-8",
           wide ? "max-w-3xl" : "max-w-md"
         )}
         onMouseDown={(event) => event.stopPropagation()}
@@ -261,7 +261,8 @@ export function DataTable<T>({
         {rows.map((row, rowIndex) => (
           <div
             key={keyOf(row, rowIndex)}
-            className="rounded-xl border border-stone-200 bg-cream-50/40 p-3.5 text-sm"
+            className="animate-rise-in rounded-xl border border-stone-200 bg-cream-50/40 p-3.5 text-sm"
+            style={{ animationDelay: `${Math.min(rowIndex, 8) * 30}ms` }}
           >
             <dl className="space-y-2">
               {columns.map((column, columnIndex) => (
@@ -311,7 +312,8 @@ export function DataTable<T>({
             {rows.map((row, rowIndex) => (
               <tr
                 key={keyOf(row, rowIndex)}
-                className="border-b border-stone-100 last:border-0 hover:bg-cream-50"
+                className="animate-rise-in border-b border-stone-100 last:border-0 hover:bg-cream-50"
+                style={{ animationDelay: `${Math.min(rowIndex, 8) * 30}ms` }}
               >
                 {columns.map((column, columnIndex) => (
                   <td
@@ -341,7 +343,7 @@ export function Progress({ value, max }: { value: number; max: number }) {
     <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100">
       <div
         className={cn(
-          "h-full rounded-full",
+          "h-full rounded-full transition-[width] duration-700 ease-out",
           percent < 25 ? "bg-danger-500" : percent < 60 ? "bg-harvest-500" : "bg-forest-600"
         )}
         style={{ width: `${percent}%` }}
@@ -369,8 +371,11 @@ export function BarChart({
           </span>
           <div className="flex h-28 w-full items-end">
             <div
-              className={cn("w-full rounded-t", color)}
-              style={{ height: `${Math.max(4, (entry.value / max) * 100)}%` }}
+              className={cn("animate-bar-grow w-full rounded-t transition-[height] duration-500 ease-out", color)}
+              style={{
+                height: `${Math.max(4, (entry.value / max) * 100)}%`,
+                animationDelay: `${index * 50}ms`,
+              }}
             />
           </div>
           <span className="text-[10px] text-stone-400">{entry.label}</span>

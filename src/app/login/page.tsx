@@ -160,7 +160,10 @@ function LoginForm() {
         </div>
       </div>
 
-      <div className="card-3d rounded-2xl border border-stone-200 bg-white/95 p-6 shadow-xl backdrop-blur-sm">
+      <div
+        className="card-3d animate-rise-in rounded-2xl border border-stone-200 bg-white/95 p-6 shadow-xl backdrop-blur-sm"
+        style={{ animationDelay: "120ms" }}
+      >
         <div className="mb-5 flex gap-1 rounded-lg border border-stone-200 bg-stone-50 p-1 text-xs font-medium">
           {supabaseConfigured && (
             <>
@@ -201,7 +204,7 @@ function LoginForm() {
         </div>
 
         {tab === "signin" && (
-          <div className="space-y-4">
+          <div key="signin" className="animate-rise-in space-y-4">
             <label className="block text-sm font-medium text-stone-700">
               Email address
               <input
@@ -249,7 +252,7 @@ function LoginForm() {
         )}
 
         {tab === "signup" && (
-          <div className="space-y-4">
+          <div key="signup" className="animate-rise-in space-y-4">
             <p className="rounded-lg bg-mint-50 px-3 py-2 text-xs text-forest-800">
               The first user who creates an account automatically becomes{" "}
               <strong>Owner / Admin</strong>. Subsequent accounts start as{" "}
@@ -295,7 +298,7 @@ function LoginForm() {
         )}
 
         {tab === "demo" && allowLocalMode && (
-          <div>
+          <div key="demo" className="animate-rise-in">
             <label className="block text-sm font-medium text-stone-700">
               Your name
               <input

@@ -129,7 +129,7 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-300 hover:bg-white/10 hover:text-white lg:min-h-0",
+              "flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm text-stone-300 transition-colors duration-150 hover:bg-white/10 hover:text-white lg:min-h-0",
               active && "bg-forest-700 text-white"
             )}
           >
@@ -184,10 +184,10 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 animate-fade-in bg-black/50"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative flex h-full w-72 flex-col bg-charcoal-900">
+          <aside className="relative flex h-full w-72 animate-drawer-in flex-col bg-charcoal-900">
             <div className="flex h-16 items-center justify-between px-4">
               {brand}
               <button
@@ -267,13 +267,13 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
                   <Plus className="h-3.5 w-3.5" /> Quick add
                 </button>
                 {quickOpen && (
-                  <div className="absolute right-0 mt-1 w-44 rounded-lg border border-stone-200 bg-white p-1 shadow-lg">
+                  <div className="absolute right-0 mt-1 w-44 origin-top-right animate-pop-in rounded-lg border border-stone-200 bg-white p-1 shadow-lg">
                     {quickActions.map((qa) => (
                       <Link
                         key={qa.href}
                         href={qa.href}
                         onClick={() => setQuickOpen(false)}
-                        className="block rounded-md px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
+                        className="block rounded-md px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
                       >
                         {qa.label}
                       </Link>
@@ -372,7 +372,7 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        <main className="relative z-10 animate-fade-up p-4 pb-24 lg:p-8 lg:pb-8 print:p-0">{children}</main>
+        <main key={pathname} className="relative z-10 animate-fade-up p-4 pb-24 lg:p-8 lg:pb-8 print:p-0">{children}</main>
 
         <button
           type="button"
@@ -395,7 +395,7 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium",
+                  "flex min-h-[44px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors duration-150",
                   active
                     ? "bg-forest-50 text-forest-800"
                     : "text-stone-500 hover:text-stone-800"

@@ -13,6 +13,7 @@ export interface ToastOptions {
 
 interface ToastRecord extends ToastOptions {
   id: number
+  leaving?: boolean
 }
 
 type Listener = (toasts: ToastRecord[]) => void
@@ -31,9 +32,15 @@ export function toast(options: ToastOptions) {
   toasts = [...toasts, { ...options, id }]
   emit()
   window.setTimeout(() => {
-    toasts = toasts.filter((item) => item.id !== id)
+    toasts = toasts.map((item) =>
+      item.id === id ? { ...item, leaving: true } : item
+    )
     emit()
-  }, 4000)
+    window.setTimeout(() => {
+      toasts = toasts.filter((item) => item.id !== id)
+      emit()
+    }, 200)
+  }, 3800)
 }
 
 export function useToast() {
@@ -60,6 +67,7 @@ export function Toaster() {
           key={item.id}
           className={cn(
             "rounded-lg border bg-white p-4 shadow-lg",
+            item.leaving ? "animate-toast-out" : "animate-toast-in",
             item.variant === "destructive" ? "border-danger-500" : "border-stone-200"
           )}
         >

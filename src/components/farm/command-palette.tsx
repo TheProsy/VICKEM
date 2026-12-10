@@ -68,11 +68,11 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex items-start justify-center bg-black/50 p-4 pt-16 sm:pt-24 print:hidden"
+      className="fixed inset-0 z-[85] flex animate-fade-in items-start justify-center bg-black/50 p-4 pt-16 sm:pt-24 print:hidden"
       onMouseDown={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl"
+        className="w-full max-w-lg animate-pop-in overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-stone-200 px-4 py-3">

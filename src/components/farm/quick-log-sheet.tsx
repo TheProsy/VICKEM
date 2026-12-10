@@ -136,11 +136,11 @@ export function QuickLogSheet({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-end justify-center bg-black/50 sm:items-center sm:p-4 print:hidden"
+      className="fixed inset-0 z-[75] flex animate-fade-in items-end justify-center bg-black/50 sm:items-center sm:p-4 print:hidden"
       onMouseDown={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl"
+        className="w-full max-w-md animate-sheet-in rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
