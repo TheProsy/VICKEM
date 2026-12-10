@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { Plus, SlidersHorizontal } from "lucide-react"
 import { FarmShell } from "@/components/farm/farm-shell"
 import {
@@ -273,8 +274,9 @@ export default function EggsPage() {
             </button>
             <button
               type="button"
+              disabled={layerBatches.length === 0}
               onClick={submit}
-              className="rounded-md bg-forest-700 px-4 py-2 text-sm font-medium text-white"
+              className="rounded-md bg-forest-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
               Save collection
             </button>
@@ -299,7 +301,7 @@ export default function EggsPage() {
                   setForm({
                     ...form,
                     houseId,
-                    batchId: batch?.id ?? form.batchId,
+                    batchId: batch?.id ?? "",
                   })
                 }}
               >
@@ -313,17 +315,36 @@ export default function EggsPage() {
             </Field>
           </div>
           <Field label="Layer batch">
-            <SelectInput
-              value={form.batchId}
-              onChange={(event) => setForm({ ...form, batchId: event.target.value })}
-            >
-              <option value="">Select batch</option>
-              {state.batches.map((batch) => (
-                <option key={batch.id} value={batch.id}>
-                  {batch.name} · {batch.code} ({batch.type})
-                </option>
-              ))}
-            </SelectInput>
+            {layerBatches.length === 0 ? (
+              <div className="rounded-lg bg-harvest-50 px-3 py-2 text-xs text-harvest-800">
+                No layer batch yet.{" "}
+                <Link href="/flocks" className="font-semibold underline">
+                  Add a batch in Flock Management
+                </Link>{" "}
+                first, then come back to record eggs.
+              </div>
+            ) : (
+              <SelectInput
+                value={form.batchId}
+                onChange={(event) => {
+                  const batch = layerBatches.find((entry) => entry.id === event.target.value)
+                  setForm({
+                    ...form,
+                    batchId: event.target.value,
+                    houseId: batch?.houseId ?? form.houseId,
+                  })
+                }}
+              >
+                <option value="">Select batch</option>
+                {layerBatches.map((batch) => (
+                  <option key={batch.id} value={batch.id}>
+                    {batch.name} · {batch.code} ·{" "}
+                    {state.houses.find((house) => house.id === batch.houseId)?.name ??
+                      "No house"}
+                  </option>
+                ))}
+              </SelectInput>
+            )}
           </Field>
           {(() => {
             const chosenBatch = state.batches.find((b) => b.id === form.batchId)

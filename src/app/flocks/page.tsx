@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { ArrowRightLeft, Plus } from "lucide-react"
 import { FarmShell } from "@/components/farm/farm-shell"
 import {
@@ -432,6 +433,15 @@ export default function FlocksPage() {
               />
             </Field>
           </div>
+          {state.houses.filter((house) => house.active).length === 0 && (
+            <p className="rounded-lg bg-harvest-50 px-3 py-2 text-xs text-harvest-800">
+              No active poultry house yet.{" "}
+              <Link href="/settings" className="font-semibold underline">
+                Add a house in Settings
+              </Link>{" "}
+              first, then create the batch here.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="House">
               <SelectInput

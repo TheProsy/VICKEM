@@ -1344,6 +1344,9 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     const recordEggProduction = (input: NewEggProductionInput): EggRecord => {
       const current = stateRef.current
       if (!input.batchId) fail("Select a layer batch.")
+      const batch = current.batches.find((entry) => entry.id === input.batchId)
+      if (!batch) fail("Select a layer batch.")
+      if (batch.type !== "layer") fail("Eggs can only be recorded for a layer batch.")
       if (!input.houseId) fail("Select a poultry house.")
       if (!input.total || input.total <= 0)
         fail("Total eggs collected must be greater than zero.")
