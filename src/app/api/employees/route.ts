@@ -1,33 +1,17 @@
 import { NextResponse } from "next/server"
-import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import type { Role } from "@/lib/types"
 
 const VALID_ROLES: Role[] = ["owner", "manager", "attendant", "storekeeper", "sales"]
 
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-}
+type PublicConfig = { url: string; anonKey: string }
 
-function getAdmin(): { admin: SupabaseClient; error?: NextResponse } {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!supabaseUrl || !serviceKey) {
-    return {
-      admin: null as unknown as SupabaseClient,
-      error: NextResponse.json(
-        {
-          error:
-            "Staff logins are not enabled on this deployment yet. Please contact your technical support.",
-        },
-        { status: 500 }
-      ),
-    }
-  }
-  return {
-    admin: createClient(supabaseUrl, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    }),
-  }
+type Caller = { userId: string; role: string | null; active: boolean }
+
+function getConfig(): PublicConfig | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !anonKey) return null
+  return { url, anonKey }
 }
 
 function getToken(request: Request): string {
@@ -35,25 +19,89 @@ function getToken(request: Request): string {
   return authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : ""
 }
 
-type Caller = { userId: string; role: string | null; active: boolean }
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
 
-async function getCaller(admin: SupabaseClient, token: string): Promise<Caller | null> {
+async function readJson(res: Response): Promise<unknown> {
   try {
-    const { data: userData, error: authError } = await admin.auth.getUser(token)
-    if (authError || !userData.user) return null
-    const { data: profile } = await admin
-      .from("profiles")
-      .select("role, is_active")
-      .eq("id", userData.user.id)
-      .maybeSingle()
-    return {
-      userId: userData.user.id,
-      role: (profile?.role as string | null) ?? null,
-      active: profile?.is_active !== false,
-    }
+    return await res.json()
   } catch {
     return null
   }
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function asRows(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.map((row) => asRecord(row)) : []
+}
+
+function authedHeaders(config: PublicConfig, token: string): Record<string, string> {
+  return {
+    apikey: config.anonKey,
+    Authorization: `Bearer ${token}`,
+  }
+}
+
+async function getCaller(config: PublicConfig, token: string): Promise<Caller | null> {
+  try {
+    const userRes = await fetch(`${config.url}/auth/v1/user`, {
+      headers: authedHeaders(config, token),
+      cache: "no-store",
+    })
+    if (!userRes.ok) return null
+    const user = asRecord(await readJson(userRes))
+    const userId = typeof user.id === "string" ? user.id : ""
+    if (!userId) return null
+
+    let role: string | null = null
+    let active = true
+
+    const rpcRes = await fetch(`${config.url}/rest/v1/rpc/my_profile`, {
+      method: "POST",
+      headers: { ...authedHeaders(config, token), "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store",
+    })
+    if (rpcRes.ok) {
+      const rows = asRows(await readJson(rpcRes))
+      if (rows[0]) {
+        role = typeof rows[0].role === "string" ? rows[0].role : null
+        active = rows[0].is_active !== false
+      }
+    }
+
+    if (role === null) {
+      const profileRes = await fetch(
+        `${config.url}/rest/v1/profiles?select=role,is_active&id=eq.${encodeURIComponent(userId)}`,
+        { headers: authedHeaders(config, token), cache: "no-store" }
+      )
+      if (profileRes.ok) {
+        const rows = asRows(await readJson(profileRes))
+        if (rows[0]) {
+          role = typeof rows[0].role === "string" ? rows[0].role : null
+          active = rows[0].is_active !== false
+        }
+      }
+    }
+
+    return { userId, role, active }
+  } catch {
+    return null
+  }
+}
+
+function forbidden(action: "view" | "create" | "change", caller: Caller) {
+  const who = caller.role ? ` This account is signed in as "${caller.role}".` : " This account has no staff profile yet."
+  return NextResponse.json(
+    { error: `Only the farm owner can ${action} staff logins.${who}` },
+    { status: 403 }
+  )
 }
 
 function mapAccount(row: Record<string, unknown>) {
@@ -68,62 +116,87 @@ function mapAccount(row: Record<string, unknown>) {
   }
 }
 
+async function patchProfile(
+  config: PublicConfig,
+  token: string,
+  profileId: string,
+  patch: Record<string, unknown>
+): Promise<{ row: Record<string, unknown> | null; status: number }> {
+  const res = await fetch(
+    `${config.url}/rest/v1/profiles?id=eq.${encodeURIComponent(profileId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authedHeaders(config, token),
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify(patch),
+      cache: "no-store",
+    }
+  )
+  const rows = asRows(await readJson(res))
+  return { row: rows[0] ?? null, status: res.status }
+}
+
 export async function GET(request: Request) {
-  const { admin, error } = getAdmin()
-  if (error) return error
+  const config = getConfig()
+  if (!config) {
+    return NextResponse.json(
+      { error: "Staff logins are not available right now. Please try again later." },
+      { status: 503 }
+    )
+  }
 
   const token = getToken(request)
   if (!token) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 })
   }
 
-  const caller = await getCaller(admin, token)
+  const caller = await getCaller(config, token)
   if (!caller) {
     return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 })
   }
   if (!caller.active || caller.role !== "owner") {
-    return NextResponse.json(
-      { error: "Only the farm owner can view staff logins." },
-      { status: 403 }
-    )
+    return forbidden("view", caller)
   }
 
-  const { data, error: listError } = await admin
-    .from("profiles")
-    .select("id, full_name, email, phone, role, is_active, created_at")
-    .order("created_at", { ascending: true })
+  const res = await fetch(
+    `${config.url}/rest/v1/profiles?select=id,full_name,email,phone,role,is_active,created_at&order=created_at.asc`,
+    { headers: authedHeaders(config, token), cache: "no-store" }
+  )
 
-  if (listError) {
+  if (!res.ok) {
     return NextResponse.json(
       { error: "Could not load staff accounts. Please try again." },
       { status: 500 }
     )
   }
 
-  return NextResponse.json({
-    ok: true,
-    accounts: (data ?? []).map((row) => mapAccount(row)),
-  })
+  const rows = asRows(await readJson(res))
+  return NextResponse.json({ ok: true, accounts: rows.map(mapAccount) })
 }
 
 export async function PATCH(request: Request) {
-  const { admin, error } = getAdmin()
-  if (error) return error
+  const config = getConfig()
+  if (!config) {
+    return NextResponse.json(
+      { error: "Staff logins are not available right now. Please try again later." },
+      { status: 503 }
+    )
+  }
 
   const token = getToken(request)
   if (!token) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 })
   }
 
-  const caller = await getCaller(admin, token)
+  const caller = await getCaller(config, token)
   if (!caller) {
     return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 })
   }
   if (!caller.active || caller.role !== "owner") {
-    return NextResponse.json(
-      { error: "Only the farm owner can change staff access." },
-      { status: 403 }
-    )
+    return forbidden("change", caller)
   }
 
   let body: Record<string, unknown>
@@ -163,44 +236,50 @@ export async function PATCH(request: Request) {
   if (role !== undefined) patch.role = role
   if (isActive !== undefined) patch.is_active = isActive
 
-  const { data, error: updateError } = await admin
-    .from("profiles")
-    .update(patch)
-    .eq("id", profileId)
-    .select("id, full_name, email, phone, role, is_active, created_at")
-    .maybeSingle()
-
-  if (updateError) {
-    return NextResponse.json(
-      { error: "Could not update the staff account. Please try again." },
-      { status: 500 }
-    )
-  }
-  if (!data) {
+  const { row } = await patchProfile(config, token, profileId, patch)
+  if (!row) {
     return NextResponse.json({ error: "Staff account not found." }, { status: 404 })
   }
 
-  return NextResponse.json({ ok: true, account: mapAccount(data) })
+  return NextResponse.json({ ok: true, account: mapAccount(row) })
+}
+
+function signupErrorMessage(message: string): string {
+  if (/already|registered|exists/i.test(message)) {
+    return "That email already has an account. Use a different email or reset that user's password."
+  }
+  if (/rate limit|too many/i.test(message)) {
+    return "Too many attempts. Please wait a minute and try again."
+  }
+  if (/password/i.test(message)) {
+    return "Password must be at least 8 characters."
+  }
+  if (/signups?.*(disabled|not allowed)|email provider.*disabled/i.test(message)) {
+    return "Staff logins are not available right now. Please try again later."
+  }
+  return "Could not create the login. Check the details and try again."
 }
 
 export async function POST(request: Request) {
-  const { admin, error } = getAdmin()
-  if (error) return error
+  const config = getConfig()
+  if (!config) {
+    return NextResponse.json(
+      { error: "Staff logins are not available right now. Please try again later." },
+      { status: 503 }
+    )
+  }
 
   const token = getToken(request)
   if (!token) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 })
   }
 
-  const caller = await getCaller(admin, token)
+  const caller = await getCaller(config, token)
   if (!caller) {
     return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 })
   }
   if (!caller.active || caller.role !== "owner") {
-    return NextResponse.json(
-      { error: "Only the farm owner can create staff logins." },
-      { status: 403 }
-    )
+    return forbidden("create", caller)
   }
 
   let body: Record<string, unknown>
@@ -232,57 +311,61 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose a valid role." }, { status: 400 })
   }
 
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
+  const signupRes = await fetch(`${config.url}/auth/v1/signup`, {
+    method: "POST",
+    headers: {
+      apikey: config.anonKey,
+      Authorization: `Bearer ${config.anonKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email,
+      password,
+      data: { full_name: fullName },
+    }),
+    cache: "no-store",
   })
 
-  if (createError || !created.user) {
-    const message = createError?.message ?? "Could not create the staff account."
-    const friendly = /already|registered|exists/i.test(message)
-      ? "That email already has an account. Use a different email or reset that user's password."
-      : message
-    return NextResponse.json({ error: friendly }, { status: 400 })
-  }
+  const payload = asRecord(await readJson(signupRes))
+  const createdUser = asRecord(payload.user ?? payload)
+  const createdId = typeof createdUser.id === "string" ? createdUser.id : ""
+  const identities = Array.isArray(createdUser.identities) ? createdUser.identities : null
 
-  const newUser = created.user
-  const createdAt = newUser.created_at ?? new Date().toISOString()
-
-  const { error: profileError } = await admin.from("profiles").upsert(
-    {
-      id: newUser.id,
-      full_name: fullName,
-      email,
-      phone: phone || null,
-      role,
-      is_active: true,
-    },
-    { onConflict: "id" }
-  )
-
-  if (profileError) {
-    await admin.auth.admin.deleteUser(newUser.id).catch(() => undefined)
+  if (!signupRes.ok || !createdId) {
+    const message =
+      (typeof payload.msg === "string" && payload.msg) ||
+      (typeof payload.message === "string" && payload.message) ||
+      (typeof payload.error_description === "string" && payload.error_description) ||
+      (typeof payload.error === "string" && payload.error) ||
+      ""
     return NextResponse.json(
-      { error: "Could not save the staff profile. Please try again." },
-      { status: 500 }
+      { error: signupErrorMessage(message) },
+      { status: 400 }
     )
   }
 
-  return NextResponse.json(
-    {
-      ok: true,
-      account: {
-        id: newUser.id,
-        fullName,
-        email,
-        phone,
-        role,
-        isActive: true,
-        createdAt,
+  if (identities && identities.length === 0) {
+    return NextResponse.json({ error: signupErrorMessage("already registered") }, { status: 400 })
+  }
+
+  const { row } = await patchProfile(config, token, createdId, {
+    full_name: fullName,
+    email,
+    phone: phone || null,
+    role,
+    is_active: true,
+    updated_at: new Date().toISOString(),
+  })
+
+  if (!row) {
+    return NextResponse.json(
+      {
+        error:
+          "The login was created, but the role could not be saved. Refresh the page and set the role in the staff list.",
       },
-    },
-    { status: 201 }
-  )
+      { status: 502 }
+    )
+  }
+
+  return NextResponse.json({ ok: true, account: mapAccount(row) }, { status: 201 })
 }

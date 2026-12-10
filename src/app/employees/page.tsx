@@ -51,17 +51,21 @@ export default function EmployeesPage() {
   const [staffBusy, setStaffBusy] = useState(false)
   const [staffForm, setStaffForm] = useState(emptyStaffForm())
   const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>([])
+  const [staffError, setStaffError] = useState<string | null>(null)
   const isOwner = session?.role === "owner"
 
   const refreshStaff = useCallback(async () => {
     if (!isOwner || !supabaseConfigured || cloudStatus === "schema_pending") return
+    setStaffError(null)
     try {
       const accounts = await actions.listStaffAccounts()
       setStaffAccounts(accounts)
     } catch (error) {
+      const message = error instanceof Error ? error.message : "Check your connection."
+      setStaffError(message)
       toast({
         title: "Could not load staff logins",
-        description: error instanceof Error ? error.message : "Check your connection.",
+        description: message,
         variant: "destructive",
       })
     }
@@ -129,13 +133,16 @@ export default function EmployeesPage() {
         title: "Staff login created",
         description: `${account.fullName} can sign in with ${account.email}.`,
       })
+      setStaffError(null)
       setStaffOpen(false)
       setStaffForm(emptyStaffForm())
       await refreshStaff()
     } catch (error) {
+      const message = error instanceof Error ? error.message : "Check the details."
+      setStaffError(message)
       toast({
         title: "Could not create staff login",
-        description: error instanceof Error ? error.message : "Check the details.",
+        description: message,
         variant: "destructive",
       })
     } finally {
@@ -182,6 +189,20 @@ export default function EmployeesPage() {
             Create a sign-in for an employee with their name, email, password, and role.
             They sign in at the staff login page with that email and password.
           </p>
+          {staffError && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-harvest-50 px-3 py-2 text-xs text-harvest-800">
+              <span>{staffError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  void refreshStaff()
+                }}
+                className="rounded-md border border-harvest-300 px-2 py-1 font-medium hover:bg-harvest-100"
+              >
+                Try again
+              </button>
+            </div>
+          )}
           {!supabaseConfigured || cloudStatus === "schema_pending" ? (
             <p className="rounded-lg bg-mint-50 px-3 py-2 text-xs text-forest-800">
               Staff logins are not available right now. Please try again later.

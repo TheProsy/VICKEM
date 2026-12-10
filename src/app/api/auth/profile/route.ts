@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server"
-import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 
 const RATE_WINDOW_MS = 60_000
 const MAX_REQUESTS_PER_WINDOW = 30
@@ -22,19 +21,31 @@ function isRateLimited(ip: string): boolean {
   return false
 }
 
-async function hasRealOwner(admin: SupabaseClient): Promise<boolean> {
-  const { data } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("role", "owner")
-    .eq("is_active", true)
-    .limit(20)
-
-  for (const row of data ?? []) {
-    const { data: found } = await admin.auth.admin.getUserById(String(row.id))
-    if (found?.user) return true
+async function readJson(res: Response): Promise<unknown> {
+  try {
+    return await res.json()
+  } catch {
+    return null
   }
-  return false
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function asRows(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.map((row) => asRecord(row)) : []
+}
+
+function toProfile(row: Record<string, unknown>) {
+  return {
+    full_name: typeof row.full_name === "string" ? row.full_name : null,
+    role: typeof row.role === "string" ? row.role : null,
+    is_active: typeof row.is_active === "boolean" ? row.is_active : null,
+    email: typeof row.email === "string" ? row.email : null,
+  }
 }
 
 export async function POST(request: Request) {
@@ -45,8 +56,8 @@ export async function POST(request: Request) {
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!supabaseUrl || !serviceKey) {
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!supabaseUrl || !anonKey) {
     return NextResponse.json(
       { error: "Account details are not available right now." },
       { status: 503 }
@@ -59,71 +70,53 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 })
   }
 
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
+  const headers = {
+    apikey: anonKey,
+    Authorization: `Bearer ${token}`,
+  }
 
   try {
-    const { data: userData, error: authError } = await admin.auth.getUser(token)
-    if (authError || !userData.user) {
-      return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 })
-    }
-    const user = userData.user
-
-    const { data: existing, error: readError } = await admin
-      .from("profiles")
-      .select("full_name, role, is_active, email")
-      .eq("id", user.id)
-      .maybeSingle()
-
-    if (readError) {
+    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, { headers, cache: "no-store" })
+    if (!userRes.ok) {
       return NextResponse.json(
-        { error: "Could not load your account details." },
-        { status: 500 }
+        { error: "Your session has expired. Sign in again." },
+        { status: 401 }
+      )
+    }
+    const user = asRecord(await readJson(userRes))
+    const userId = typeof user.id === "string" ? user.id : ""
+    if (!userId) {
+      return NextResponse.json(
+        { error: "Your session has expired. Sign in again." },
+        { status: 401 }
       )
     }
 
-    if (existing) {
-      const noOwner = await hasRealOwner(admin)
-      if (!noOwner && existing.role !== "owner" && existing.is_active !== false) {
-        const { data: promoted } = await admin
-          .from("profiles")
-          .update({ role: "owner", updated_at: new Date().toISOString() })
-          .eq("id", user.id)
-          .select("full_name, role, is_active, email")
-          .maybeSingle()
-        if (promoted) {
-          return NextResponse.json({ ok: true, profile: promoted })
-        }
+    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/my_profile`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store",
+    })
+    if (rpcRes.ok) {
+      const rows = asRows(await readJson(rpcRes))
+      if (rows[0]) {
+        return NextResponse.json({ ok: true, profile: toProfile(rows[0]) })
       }
-      return NextResponse.json({ ok: true, profile: existing })
     }
 
-    const noOwner = await hasRealOwner(admin)
-    const role = noOwner ? "attendant" : "owner"
-    const { data: created, error: insertError } = await admin
-      .from("profiles")
-      .insert({
-        id: user.id,
-        full_name:
-          (user.user_metadata?.full_name as string | undefined) ||
-          user.email?.split("@")[0] ||
-          "Staff member",
-        email: user.email,
-        role,
-        is_active: true,
-      })
-      .select("full_name, role, is_active, email")
-      .maybeSingle()
-
-    if (insertError || !created) {
-      return NextResponse.json(
-        { error: "Could not prepare your account. Please try again." },
-        { status: 500 }
-      )
+    const profileRes = await fetch(
+      `${supabaseUrl}/rest/v1/profiles?select=full_name,role,is_active,email&id=eq.${encodeURIComponent(userId)}`,
+      { headers, cache: "no-store" }
+    )
+    if (profileRes.ok) {
+      const rows = asRows(await readJson(profileRes))
+      if (rows[0]) {
+        return NextResponse.json({ ok: true, profile: toProfile(rows[0]) })
+      }
     }
 
-    return NextResponse.json({ ok: true, profile: created })
+    return NextResponse.json({ ok: true, profile: null })
   } catch {
     return NextResponse.json(
       { error: "Could not load your account details. Please try again." },

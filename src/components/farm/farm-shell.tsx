@@ -57,7 +57,7 @@ const NAV: NavItem[] = [
   { href: "/feed", label: "Feed Management", icon: Wheat, roles: ["owner", "manager", "attendant", "storekeeper"] },
   { href: "/health", label: "Health & Medication", icon: Stethoscope, roles: ["owner", "manager", "attendant"] },
   { href: "/mortality", label: "Mortality Records", icon: Skull, roles: ["owner", "manager", "attendant"] },
-  { href: "/inventory", label: "Inventory", icon: Box, roles: ["owner", "manager", "storekeeper"] },
+  { href: "/inventory", label: "Inventory", icon: Box, roles: ["owner", "manager", "attendant", "storekeeper"] },
   { href: "/sales", label: "Sales & Orders", icon: ShoppingBag, roles: ["owner", "manager", "sales"] },
   { href: "/orders", label: "Order Inbox", icon: Inbox, roles: ["owner", "manager", "sales"] },
   { href: "/expenses", label: "Expenses", icon: DollarSign, roles: ["owner", "manager", "storekeeper"] },

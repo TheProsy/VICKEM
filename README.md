@@ -41,16 +41,16 @@ If no one can sign in as Owner (forgotten passwords, unconfirmed accounts, or a 
 
 ### Fixing the Owner account (role still shows Attendant)
 1. Run `supabase/owner_login_fix.sql` in the Supabase SQL Editor. It prints your accounts, activates the owner emails, and forces their profile rows to `role = owner, is_active = true`. If your email is not listed, create the account in the app first, then run it again.
-2. Make sure these exist in Vercel → Settings → Environment Variables (Production) and redeploy: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+2. Make sure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` exist in Vercel → Settings → Environment Variables (Production) and redeploy. Staff management uses the owner's own sign-in, so no service-role key is required.
 3. Sign out (or clear site data), sign in again. The app also ships a `my_profile()` database fallback, so the role is read reliably even if table policies block direct reads.
 
-Staff logins are created from **Employees > Staff login accounts** after the Owner signs in. This requires `SUPABASE_SERVICE_ROLE_KEY` in the server environment (Vercel → Settings → Environment Variables).
+Staff logins are created from **Employees > Staff login accounts** after the Owner signs in. This works with the owner's signed-in session; `SUPABASE_SERVICE_ROLE_KEY` is optional and only used by the legacy account-activation fallback.
 
 To wipe demo or test workspace records and start with a clean farm, run `supabase/reset_workspace_state.sql` in the SQL editor after deploying the latest app build.
 
 ## Adding staff logins
 
-Owners can create staff sign-ins directly from **Employees > Staff login accounts** (name, email, password, role). This uses the Supabase Admin API, so the server needs `SUPABASE_SERVICE_ROLE_KEY`. Managers only see the employment records directory.
+Owners can create staff sign-ins directly from **Employees > Staff login accounts** (name, email, password, role). The app creates the login and saves the role using the owner's own signed-in session, so no service-role key is needed. Managers only see the employment records directory.
 
 ## Deploying to Vercel
 
@@ -64,7 +64,7 @@ The repository is ready for Vercel (framework preset auto-detected as Next.js, b
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your Supabase publishable/anon key |
    | `NEXT_PUBLIC_SITE_URL` | your production URL, e.g. `https://vickem.vercel.app` |
-   | `SUPABASE_SERVICE_ROLE_KEY` | your Supabase service role key (server-only, never exposed) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | optional; only used by the legacy account-activation fallback |
 
 3. Click **Deploy**. Every push to `main` redeploys automatically.
 
