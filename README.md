@@ -39,6 +39,11 @@ Poultry houses are fully editable in **Settings > Poultry houses** (name, capaci
 ### Starting over from scratch
 If no one can sign in as Owner (forgotten passwords, unconfirmed accounts, or a broken role), run `supabase/fresh_start.sql` in the Supabase SQL Editor. It deletes all login accounts and leftover profiles while keeping farm settings, and re-installs the triggers. After that, sign up again — the first new account automatically becomes Owner. Clear the browser's site data (or sign out in the app) before signing up so no stale session interferes.
 
+### Fixing the Owner account (role still shows Attendant)
+1. Run `supabase/owner_login_fix.sql` in the Supabase SQL Editor. It prints your accounts, activates the owner emails, and forces their profile rows to `role = owner, is_active = true`. If your email is not listed, create the account in the app first, then run it again.
+2. Make sure these exist in Vercel → Settings → Environment Variables (Production) and redeploy: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+3. Sign out (or clear site data), sign in again. The app also ships a `my_profile()` database fallback, so the role is read reliably even if table policies block direct reads.
+
 Staff logins are created from **Employees > Staff login accounts** after the Owner signs in. This requires `SUPABASE_SERVICE_ROLE_KEY` in the server environment (Vercel → Settings → Environment Variables).
 
 To wipe demo or test workspace records and start with a clean farm, run `supabase/reset_workspace_state.sql` in the SQL editor after deploying the latest app build.

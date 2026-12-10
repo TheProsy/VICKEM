@@ -80,21 +80,38 @@ type ProfileLite = {
 }
 
 async function fetchSecureProfile(accessToken: string | undefined): Promise<ProfileLite | null> {
-  if (!accessToken) return null
-  try {
-    const res = await fetch("/api/auth/profile", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
-    })
-    if (!res.ok) return null
-    const payload = (await res.json()) as { profile?: ProfileLite }
-    return payload.profile ?? null
-  } catch {
-    return null
+  if (accessToken) {
+    try {
+      const res = await fetch("/api/auth/profile", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
+      if (res.ok) {
+        const payload = (await res.json()) as { profile?: ProfileLite }
+        if (payload.profile) return payload.profile
+      }
+    } catch {
+      /* fall through to the database fallback */
+    }
   }
+  try {
+    const { data, error } = await database.rpc("my_profile")
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const row = data[0] as ProfileLite
+      return {
+        full_name: row.full_name ?? null,
+        role: row.role ?? null,
+        is_active: row.is_active ?? null,
+        email: row.email ?? null,
+      }
+    }
+  } catch {
+    /* fall through to the direct table read */
+  }
+  return null
 }
 
 function mapCloudOrder(row: Record<string, unknown>): Order {
