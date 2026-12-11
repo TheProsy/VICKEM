@@ -15,7 +15,7 @@ import { site } from "@/lib/site"
 export const metadata: Metadata = {
   title: "Our Farm",
   description:
-    "A look at VICKEM Farms Ltd's poultry operation in Lokoja: layers, broilers and noilers, daily egg collection and careful record keeping.",
+    "A look at VICKEM Farms Ltd's poultry operation at Elaite, Ajaokuta LGA, Kogi State: layers, broilers and noilers, daily egg collection and careful record keeping.",
 }
 
 export default function OurFarmPage() {
@@ -24,7 +24,7 @@ export default function OurFarmPage() {
       <PageIntro
         eyebrow="Our farm"
         title="A small farm run with real routines."
-        description="VICKEM Farms Ltd operates poultry houses on Ajaokuta Road, Lokoja. Our work is organised around daily care, egg collection and clear records."
+        description="VICKEM Farms Ltd, a registered limited liability company (RC 1445968), operates poultry houses on Golden Quarry Road, Elaite, Ajaokuta LGA. Our work is organised around daily care, egg collection and clear records."
       />
 
       <section className="mx-auto grid max-w-6xl gap-8 px-5 py-14 lg:grid-cols-3 lg:px-8">

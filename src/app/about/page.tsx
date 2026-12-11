@@ -10,7 +10,7 @@ import { mapsHref, site, telHref, whatsappHref } from "@/lib/site"
 export const metadata: Metadata = {
   title: "About the Farm",
   description:
-    "VICKEM Farms Ltd (RC 1445968) is a poultry business on Ajaokuta Road, Lokoja, Kogi State, supplying fresh eggs and live layers, broilers and noilers.",
+    "VICKEM Farms Ltd is a registered limited liability company (RC 1445968) operating a poultry farm on Golden Quarry Road, Elaite, Ajaokuta LGA, Kogi State, supplying fresh eggs and live layers, broilers and noilers.",
 }
 
 export default function AboutPage() {
@@ -19,7 +19,7 @@ export default function AboutPage() {
       <PageIntro
         eyebrow="About VICKEM Farms Ltd"
         title="A working poultry farm with a simple promise."
-        description="We raise poultry and supply eggs from Lokoja, Kogi State. We keep honest records, confirm orders before they are agreed, and make it easy for customers to reach the people doing the work."
+        description="VICKEM Farms Ltd is a registered limited liability company (RC 1445968). We raise poultry and supply eggs from Elaite, Ajaokuta LGA, Kogi State. We keep honest records, confirm orders before they are agreed, and make it easy for customers to reach the people doing the work."
       />
 
       <section className="mx-auto grid max-w-6xl gap-10 px-5 py-14 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-16">
@@ -37,10 +37,10 @@ export default function AboutPage() {
             What we do
           </h2>
           <p className="mt-3 text-base leading-relaxed text-charcoal-700">
-            VICKEM Farms Ltd (RC 1445968) keeps layers, broilers and noilers in poultry houses on
-            Ajaokuta Road. Eggs are collected, graded and packed for customers;
-            live birds are sold by arrangement after their batch and size are
-            confirmed.
+            VICKEM Farms Ltd — a registered limited liability company (RC 1445968) — keeps
+            layers, broilers and noilers in poultry houses on Golden Quarry Road, Elaite.
+            Eggs are collected, graded and packed for customers; live birds are sold by
+            arrangement after their batch and size are confirmed.
           </p>
           <p className="mt-3 text-base leading-relaxed text-charcoal-700">
             We do not publish claims we cannot verify. If you need details about
@@ -132,7 +132,7 @@ export default function AboutPage() {
             rel="noopener noreferrer"
             className="mt-4 inline-block text-xs text-cream-200/70 hover:text-white"
           >
-            Open directions to Ajaokuta Road, Lokoja →
+            Open directions to Golden Quarry Road, Elaite →
           </a>
           </div>
         </div>

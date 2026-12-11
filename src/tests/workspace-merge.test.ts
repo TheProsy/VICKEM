@@ -1,7 +1,10 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { initialState } from "../lib/seed"
-import { mergeWorkspaceStates } from "../lib/workspace-merge"
+import {
+  migrateLegacyContactDetails,
+  mergeWorkspaceStates,
+} from "../lib/workspace-merge"
 import type { Expense, FarmState, Order, Sale } from "../lib/types"
 
 function clone(state: FarmState): FarmState {
@@ -149,4 +152,22 @@ test("Custom settings on one device survive an untouched cloud copy", () => {
   const result = mergeWorkspaceStates(phone, desktop, "cloud")
   assert.equal(result.settings.showPrices, true)
   assert.equal(result.settings.farmName, "VICKEM Ajaokuta Farm")
+})
+
+test("Legacy contact details migrate to the current call, WhatsApp and address split", () => {
+  const legacy = clone(initialState)
+  legacy.settings.phone = "07067477972"
+  legacy.settings.address = "Ajaokuta Road"
+  legacy.settings.city = "Lokoja"
+
+  const migrated = migrateLegacyContactDetails(legacy)
+
+  assert.equal(migrated.settings.phone, "08034082626")
+  assert.equal(migrated.settings.address, "Golden Quarry Road, Elaite")
+  assert.equal(migrated.settings.city, "Ajaokuta LGA")
+  assert.equal(migrated.settings.whatsapp, "2347067477972")
+
+  const custom = clone(initialState)
+  custom.settings.phone = "08111111111"
+  assert.equal(migrateLegacyContactDetails(custom).settings.phone, "08111111111")
 })

@@ -59,7 +59,7 @@ import {
   writeWorkspaceState,
 } from "./offline-db"
 import { database, isSupabaseConfigured } from "./supabase"
-import { mergeWorkspaceStates } from "./workspace-merge"
+import { migrateLegacyContactDetails, mergeWorkspaceStates } from "./workspace-merge"
 
 const STORAGE_KEY = "vickem-state-v4"
 const SESSION_KEY = "vickem-session-v2"
@@ -241,6 +241,7 @@ export interface FarmActions {
     password: string
   ) => Promise<{ needsConfirmation: boolean; role?: Role }>
   resetPassword: (email: string) => Promise<void>
+  changePassword: (password: string) => Promise<void>
   logout: () => void
   addBatch: (input: NewBatchInput) => Batch
   transferBirds: (input: TransferBirdsInput) => void
@@ -510,7 +511,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let active = true
-    const stored = loadStoredState()
+    const stored = migrateLegacyContactDetails(loadStoredState())
     let hadLegacyState = false
     try {
       const legacyKeys = [
@@ -554,12 +555,12 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         stateRef.current = clean
         setState(clean)
       } else if (idbState && Array.isArray(idbState.batches)) {
-        const hydratedFromIdb: FarmState = {
+        const hydratedFromIdb: FarmState = migrateLegacyContactDetails({
           ...initialState,
           ...idbState,
           settings: { ...initialState.settings, ...(idbState.settings ?? {}) },
           syncQueue: idbQueue.length > 0 ? idbQueue : idbState.syncQueue ?? [],
-        }
+        })
         stateRef.current = hydratedFromIdb
         setState(hydratedFromIdb)
       } else {
@@ -772,7 +773,9 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
           ]
         }
 
-        const merged = mergeWorkspaceStates(stateRef.current, cloudState, "cloud")
+      const merged = migrateLegacyContactDetails(
+        mergeWorkspaceStates(stateRef.current, cloudState, "cloud")
+      )
         const mergedJson = JSON.stringify(merged)
         const currentJson = JSON.stringify(stateRef.current)
         const cloudJson = JSON.stringify(cloudState)
@@ -1017,7 +1020,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       if (!isSupabaseConfigured)
         fail("Online access is not available right now. Please try again later.")
       if (!fullName.trim()) fail("Enter your full name.")
-      if (password.length < 6) fail("Password must be at least 6 characters.")
+      if (password.length < 8) fail("Password must be at least 8 characters.")
       const { data, error } = await database.auth.signUp({
         email: email.trim(),
         password,
@@ -1072,6 +1075,14 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
             : undefined,
       })
       if (error) fail(error.message || "Could not send password reset email.")
+    }
+
+    const changePassword: FarmActions["changePassword"] = async (password) => {
+      if (!isSupabaseConfigured)
+        fail("Online access is not available right now. Please try again later.")
+      if (password.length < 8) fail("Password must be at least 8 characters.")
+      const { error } = await database.auth.updateUser({ password })
+      if (error) fail(error.message || "Could not update your password.")
     }
 
     const logout = () => {
@@ -2741,6 +2752,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       signInWithEmail,
       signUpWithEmail,
       resetPassword,
+      changePassword,
       logout,
       addBatch,
       transferBirds,

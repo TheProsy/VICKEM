@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
 const ROLES: Array<{ role: Role; description: string }> = [
   { role: "owner", description: "Full access to every module, finances and staff." },
   { role: "manager", description: "Runs daily operations, reviews records and reports." },
-  { role: "attendant", description: "Records eggs, feed, mortality and health observations." },
+  { role: "attendant", description: "Records eggs, feed, mortality, health and egg sales." },
   { role: "storekeeper", description: "Manages feed, inventory, suppliers and purchases." },
   { role: "sales", description: "Handles customers, sales, payments and receipts." },
 ]
@@ -37,13 +37,27 @@ function LoginForm() {
   const [password, setPassword] = useState("")
   const [fullName, setFullName] = useState("")
   const [busy, setBusy] = useState(false)
+  const [recoveryMode, setRecoveryMode] = useState(false)
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
 
   const [demoName, setDemoName] = useState("")
   const [demoRole, setDemoRole] = useState<Role>("owner")
 
   useEffect(() => {
-    if (ready && session) router.replace(ROLE_HOME[session.role])
-  }, [ready, session, router])
+    if (typeof window === "undefined") return
+    const hash = window.location.hash
+    if (
+      hash.includes("type=recovery") ||
+      window.location.search.includes("type=recovery")
+    ) {
+      setRecoveryMode(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (ready && session && !recoveryMode) router.replace(ROLE_HOME[session.role])
+  }, [ready, session, router, recoveryMode])
 
   const handleSignIn = async () => {
     if (!email.trim() || !password) {
@@ -104,7 +118,7 @@ function LoginForm() {
       await actions.resetPassword(email)
       toast({
         title: "Password reset sent",
-        description: `Check ${email} for a recovery link.`,
+        description: `Check ${email} for a recovery link. Open it to set a new password.`,
       })
     } catch (error) {
       toast({
@@ -112,6 +126,48 @@ function LoginForm() {
         description: error instanceof Error ? error.message : "Enter a valid email address.",
         variant: "destructive",
       })
+    }
+  }
+
+  const handleChangePassword = async () => {
+    if (newPassword.length < 8) {
+      toast({
+        title: "Password too short",
+        description: "Use at least 8 characters.",
+        variant: "destructive",
+      })
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: "Passwords do not match",
+        description: "Re-enter the same new password in both fields.",
+        variant: "destructive",
+      })
+      return
+    }
+    setBusy(true)
+    try {
+      await actions.changePassword(newPassword)
+      toast({
+        title: "Password updated",
+        description: "Use your new password the next time you sign in.",
+      })
+      setNewPassword("")
+      setConfirmPassword("")
+      setRecoveryMode(false)
+      if (session) router.replace(ROLE_HOME[session.role])
+    } catch (error) {
+      toast({
+        title: "Could not update password",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Open the recovery link from your email and try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -138,8 +194,8 @@ function LoginForm() {
           Sign in to the Farm Manager
         </h1>
         <p className="mt-4 max-w-md text-stone-600">
-          Private operations workspace for VICKEM Farms Ltd (RC 1445968), Ajaokuta Road,
-          Lokoja.
+          Private operations workspace for VICKEM Farms Ltd, a registered limited liability
+          company (RC 1445968), Golden Quarry Road, Elaite, Ajaokuta LGA, Kogi State.
         </p>
         <div className="mt-6 space-y-2.5 text-sm text-stone-600">
           <p className="flex items-center gap-2">
@@ -165,7 +221,7 @@ function LoginForm() {
         style={{ animationDelay: "120ms" }}
       >
         <div className="mb-5 flex gap-1 rounded-lg border border-stone-200 bg-stone-50 p-1 text-xs font-medium">
-          {supabaseConfigured && (
+          {!recoveryMode && supabaseConfigured && (
             <>
               <button
                 type="button"
@@ -189,7 +245,7 @@ function LoginForm() {
               </button>
             </>
           )}
-          {allowLocalMode && (
+          {!recoveryMode && allowLocalMode && (
             <button
               type="button"
               onClick={() => setTab("demo")}
@@ -201,9 +257,64 @@ function LoginForm() {
               Local access
             </button>
           )}
+          {recoveryMode && (
+            <p className="flex-1 px-3 py-2 font-semibold text-forest-900">
+              Set a new password
+            </p>
+          )}
         </div>
 
-        {tab === "signin" && (
+        {recoveryMode && (
+          <div key="recovery" className="animate-rise-in space-y-4">
+            <p className="rounded-lg bg-mint-50 px-3 py-2 text-xs text-forest-800">
+              Choose a new password for your staff account. Use at least 8 characters and
+              do not reuse a password from another website.
+            </p>
+            <label className="block text-sm font-medium text-stone-700">
+              New password
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm outline-none focus:border-forest-500 focus:ring-2 focus:ring-forest-200"
+              />
+            </label>
+            <label className="block text-sm font-medium text-stone-700">
+              Confirm new password
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleChangePassword()}
+                className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm outline-none focus:border-forest-500 focus:ring-2 focus:ring-forest-200"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleChangePassword}
+              className="inline-flex w-full items-center justify-center rounded-md bg-forest-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-forest-600 disabled:opacity-50"
+            >
+              {busy ? "Updating…" : "Update password"} <ArrowRight className="ml-1 h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRecoveryMode(false)
+                setNewPassword("")
+                setConfirmPassword("")
+              }}
+              className="w-full text-center text-xs text-stone-500 underline hover:text-forest-800"
+            >
+              Back to sign in
+            </button>
+          </div>
+        )}
+
+        {!recoveryMode && tab === "signin" && (
           <div key="signin" className="animate-rise-in space-y-4">
             <label className="block text-sm font-medium text-stone-700">
               Email address
@@ -251,7 +362,7 @@ function LoginForm() {
           </div>
         )}
 
-        {tab === "signup" && (
+        {!recoveryMode && tab === "signup" && (
           <div key="signup" className="animate-rise-in space-y-4">
             <p className="rounded-lg bg-mint-50 px-3 py-2 text-xs text-forest-800">
               The first user who creates an account automatically becomes{" "}
@@ -278,7 +389,7 @@ function LoginForm() {
               />
             </label>
             <label className="block text-sm font-medium text-stone-700">
-              Password (min 6 characters)
+              Password (min 8 characters)
               <input
                 type="password"
                 value={password}
@@ -297,7 +408,7 @@ function LoginForm() {
           </div>
         )}
 
-        {tab === "demo" && allowLocalMode && (
+        {!recoveryMode && tab === "demo" && allowLocalMode && (
           <div key="demo" className="animate-rise-in">
             <label className="block text-sm font-medium text-stone-700">
               Your name

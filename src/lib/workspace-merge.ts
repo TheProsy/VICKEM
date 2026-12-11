@@ -72,6 +72,28 @@ function mergeSettings(local: unknown, cloud: unknown): FarmState["settings"] {
 }
 
 /**
+ * Updates workspaces saved before the farm's contact details changed, so old
+ * receipts and enquiries do not keep showing the previous address or the
+ * number that is now reserved for WhatsApp.
+ */
+export function migrateLegacyContactDetails(state: FarmState): FarmState {
+  const settings = state.settings
+  const phone = settings.phone === "07067477972" ? "08034082626" : settings.phone
+  const address =
+    settings.address === "Ajaokuta Road"
+      ? "Golden Quarry Road, Elaite"
+      : settings.address
+  const city = settings.city === "Lokoja" ? "Ajaokuta LGA" : settings.city
+  if (phone === settings.phone && address === settings.address && city === settings.city) {
+    return state
+  }
+  return {
+    ...state,
+    settings: { ...settings, phone, address, city },
+  }
+}
+
+/**
  * Combines the records held on this device with the shared cloud copy without
  * dropping either side. Duplicate ids keep one record (the cloud copy by
  * default, since it is the shared source other devices already rely on) and

@@ -214,7 +214,7 @@ export function EnquiryForm({
               autoComplete="tel"
               inputMode="tel"
               maxLength={32}
-              placeholder="0706 747 7972"
+              placeholder="Your phone number"
               className="mt-1 min-h-[44px] w-full rounded-lg border border-stone-300 px-3 py-2.5 text-base outline-none focus:border-forest-500 focus:ring-2 focus:ring-forest-200 sm:text-sm"
             />
           </label>

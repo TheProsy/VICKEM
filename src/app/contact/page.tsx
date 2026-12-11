@@ -9,7 +9,7 @@ import { mapsHref, site, telHref, whatsappHref } from "@/lib/site"
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Contact VICKEM Farms Ltd in Lokoja by phone, WhatsApp or email, or send an enquiry about eggs and live poultry. Farm visits by arrangement.",
+    "Contact VICKEM Farms Ltd in Elaite, Ajaokuta LGA, Kogi State by phone, WhatsApp or email, or send an enquiry about eggs and live poultry. Farm visits by arrangement.",
 }
 
 export default function ContactPage() {
@@ -18,7 +18,7 @@ export default function ContactPage() {
       <PageIntro
         eyebrow="Contact"
         title="Talk to the farm directly."
-        description="Call, message or send an enquiry. A member of the farm team will confirm availability, price and the next step with you."
+        description="Call, message or send an enquiry. A member of the farm team will confirm availability, price and the next step with you. VICKEM Farms Ltd is a registered limited liability company (RC 1445968)."
       />
 
       <section className="mx-auto max-w-6xl px-5 py-14 lg:px-8">
@@ -47,9 +47,9 @@ export default function ContactPage() {
               WhatsApp
             </p>
             <p className="mt-1 font-semibold text-forest-900 group-hover:underline">
-              Message the farm
+              {site.whatsappDisplay}
             </p>
-            <p className="mt-1 text-xs text-stone-500">Fastest for quick checks</p>
+            <p className="mt-1 text-xs text-stone-500">Calls & chats on WhatsApp</p>
           </a>
           <a
             href={`mailto:${site.email}`}

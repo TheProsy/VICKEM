@@ -38,11 +38,13 @@ export function SaleForm({
   onClose,
   onCreated,
   prefill,
+  eggOnly = false,
 }: {
   open: boolean
   onClose: () => void
   onCreated: (sale: Sale) => void
   prefill?: SalePrefill | null
+  eggOnly?: boolean
 }) {
   const { state, actions } = useFarm()
   const { toast } = useToast()
@@ -76,10 +78,11 @@ export function SaleForm({
     setNotes(prefill.notes ?? "")
     const lowerProduct = (prefill.product ?? "").toLowerCase()
     const isBird =
-      lowerProduct.includes("bird") ||
-      lowerProduct.includes("broiler") ||
-      lowerProduct.includes("layer") ||
-      lowerProduct.includes("noiler")
+      !eggOnly &&
+      (lowerProduct.includes("bird") ||
+        lowerProduct.includes("broiler") ||
+        lowerProduct.includes("layer") ||
+        lowerProduct.includes("noiler"))
     if (isBird) {
       setLines([
         {
@@ -107,7 +110,22 @@ export function SaleForm({
         },
       ])
     }
-  }, [open, prefill, firstEggUnit, firstBatch, state.eggUnits])
+  }, [open, prefill, firstEggUnit, firstBatch, state.eggUnits, eggOnly])
+
+  useEffect(() => {
+    if (!open || !eggOnly) return
+    setLines((current) => {
+      if (current.every((line) => line.kind === "egg")) return current
+      const unit = state.eggUnits.find((entry) => entry.active) ?? state.eggUnits[0]
+      return current.map((line) => ({
+        ...line,
+        kind: "egg" as const,
+        eggUnitId: line.eggUnitId || (unit?.id ?? ""),
+        batchId: "",
+        unitPrice: line.unitPrice || String(unit?.price ?? ""),
+      }))
+    })
+  }, [open, eggOnly, state.eggUnits])
 
   const subtotal = lines.reduce(
     (sum, line) => sum + (Number(line.qty) || 0) * (Number(line.unitPrice) || 0),
@@ -166,9 +184,11 @@ export function SaleForm({
   const submit = () => {
     try {
       const items: NewSaleItemInput[] = lines.map((line) => ({
-        kind: line.kind,
-        eggUnitId: line.kind === "egg" ? line.eggUnitId : undefined,
-        batchId: line.kind === "bird" ? line.batchId : undefined,
+        kind: eggOnly ? "egg" : line.kind,
+        eggUnitId:
+          (eggOnly ? "egg" : line.kind) === "egg" ? line.eggUnitId : undefined,
+        batchId:
+          (eggOnly ? "egg" : line.kind) === "bird" ? line.batchId : undefined,
         qty: Number(line.qty),
         unitPrice: Number(line.unitPrice),
       }))
@@ -222,7 +242,7 @@ export function SaleForm({
     <Modal
       open={open}
       onClose={onClose}
-      title="New sale"
+      title={eggOnly ? "New egg sale" : "New sale"}
       wide
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -256,20 +276,22 @@ export function SaleForm({
       }
     >
       <div className="grid gap-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Customer">
-            <SelectInput
-              value={customerId}
-              onChange={(event) => selectCustomer(event.target.value)}
-            >
-              <option value="">Walk-in customer</option>
-              {customerOptions.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
+        <div className={eggOnly ? "grid gap-3 sm:grid-cols-2" : "grid gap-3 sm:grid-cols-3"}>
+          {!eggOnly && (
+            <Field label="Customer">
+              <SelectInput
+                value={customerId}
+                onChange={(event) => selectCustomer(event.target.value)}
+              >
+                <option value="">Walk-in customer</option>
+                {customerOptions.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.name}
+                  </option>
+                ))}
+              </SelectInput>
+            </Field>
+          )}
           <Field label="Name">
             <TextInput
               value={customerName}
@@ -281,7 +303,7 @@ export function SaleForm({
             <TextInput
               value={customerPhone}
               onChange={(event) => setCustomerPhone(event.target.value)}
-              placeholder="0706 747 7972"
+              placeholder="Customer phone number"
             />
           </Field>
         </div>
@@ -303,20 +325,26 @@ export function SaleForm({
                 <div className="grid gap-3 sm:grid-cols-12">
                   <div className="sm:col-span-3">
                     <Field label="Type">
-                      <SelectInput
-                        value={line.kind}
-                        onChange={(event) => {
-                          const kind = event.target.value as "egg" | "bird"
-                          updateLine(line.key, {
-                            kind,
-                            unitPrice:
-                              kind === "egg" ? String(firstEggUnit?.price ?? "") : "",
-                          })
-                        }}
-                      >
-                        <option value="egg">Eggs</option>
-                        <option value="bird">Birds</option>
-                      </SelectInput>
+                      {eggOnly ? (
+                        <div className="rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-600">
+                          Eggs
+                        </div>
+                      ) : (
+                        <SelectInput
+                          value={line.kind}
+                          onChange={(event) => {
+                            const kind = event.target.value as "egg" | "bird"
+                            updateLine(line.key, {
+                              kind,
+                              unitPrice:
+                                kind === "egg" ? String(firstEggUnit?.price ?? "") : "",
+                            })
+                          }}
+                        >
+                          <option value="egg">Eggs</option>
+                          <option value="bird">Birds</option>
+                        </SelectInput>
+                      )}
                     </Field>
                   </div>
                   <div className="sm:col-span-4">
@@ -412,15 +440,17 @@ export function SaleForm({
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Discount (₦)">
-            <TextInput
-              type="number"
-              min={0}
-              value={discount}
-              onChange={(event) => setDiscount(event.target.value)}
-            />
-          </Field>
+        <div className={eggOnly ? "grid gap-3 sm:grid-cols-2" : "grid gap-3 sm:grid-cols-3"}>
+          {!eggOnly && (
+            <Field label="Discount (₦)">
+              <TextInput
+                type="number"
+                min={0}
+                value={discount}
+                onChange={(event) => setDiscount(event.target.value)}
+              />
+            </Field>
+          )}
           <Field label="Amount paid (₦)" hint="Leave blank to mark fully paid.">
             <TextInput
               type="number"

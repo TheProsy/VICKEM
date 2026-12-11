@@ -23,7 +23,7 @@ import { mapsHref, site, telHref, whatsappHref } from "@/lib/site"
 
 export const metadata: Metadata = {
   title: {
-    absolute: "VICKEM Farms Ltd — Fresh Eggs & Quality Poultry in Lokoja, Kogi State",
+    absolute: "VICKEM Farms Ltd — Fresh Eggs & Quality Poultry in Ajaokuta LGA, Kogi State",
   },
   description: site.description,
 }
@@ -79,15 +79,15 @@ export default function HomePage() {
           <div className="animate-fade-up max-w-xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-forest-200 bg-white/90 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-forest-800 shadow-sm backdrop-blur-sm">
               <HenIcon className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
-              Poultry farm · Lokoja, Kogi State
+              Poultry farm · Ajaokuta LGA, Kogi State
             </p>
             <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-forest-900 sm:text-5xl lg:text-[3.4rem]">
               Fresh eggs. Quality poultry. A farm you can talk to.
             </h1>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-charcoal-700 sm:text-lg">
-              VICKEM Farms Ltd supplies table eggs and live poultry from Ajaokuta Road,
-              Lokoja. Tell us what you need — we confirm current availability and
-              price directly with you.
+              VICKEM Farms Ltd — a registered limited liability company — supplies table
+              eggs and live poultry from Golden Quarry Road, Elaite, Ajaokuta LGA. Tell us
+              what you need — we confirm current availability and price directly with you.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -121,7 +121,7 @@ export default function HomePage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 hover:text-forest-900"
               >
-                <MapPin className="h-4 w-4 text-forest-600" /> Ajaokuta Road
+                <MapPin className="h-4 w-4 text-forest-600" /> Golden Quarry Road, Elaite
               </a>
             </div>
           </div>
@@ -291,7 +291,7 @@ export default function HomePage() {
               Daily care, visible records.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-charcoal-700">
-              Our flocks are kept in poultry houses on Ajaokuta Road. Eggs are
+              Our flocks are kept in poultry houses at Elaite, Ajaokuta LGA. Eggs are
               collected and graded daily, and feed, health observations and bird
               movements are recorded as part of the farm&apos;s routine.
             </p>
@@ -385,6 +385,9 @@ export default function HomePage() {
             <p className="mt-1 text-sm text-cream-200/80">
               {site.address.street}, {site.address.city}, {site.address.state},
               Nigeria. {site.visitNote}
+            </p>
+            <p className="mt-1 text-xs text-cream-200/60">
+              {site.legalName} is a {site.legalStatus.toLowerCase()} ({site.rcNumber}).
             </p>
           </div>
           <div className="flex flex-wrap gap-3 sm:justify-end">

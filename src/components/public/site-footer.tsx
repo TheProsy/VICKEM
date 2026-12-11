@@ -10,10 +10,10 @@ export function SiteFooter() {
         <div className="lg:col-span-1">
           <Logo light />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream-200/80">
-            Fresh eggs and quality poultry from our farm in Lokoja, Kogi State.
+            Fresh eggs and quality poultry from our farm at Elaite, Ajaokuta LGA, Kogi State.
           </p>
           <p className="mt-2 text-xs text-cream-200/70">
-            {site.legalName} · {site.rcNumber}
+            {site.legalName} · {site.legalStatus} · {site.rcNumber}
           </p>
           <Link
             href="/login"
@@ -57,13 +57,13 @@ export function SiteFooter() {
             <li className="flex items-center gap-2">
               <Phone className="h-4 w-4 shrink-0 text-harvest-300" />
               <a href={telHref()} className="hover:text-white">
-                {site.phone}
+                {site.phone} (calls)
               </a>
             </li>
             <li className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4 shrink-0 text-harvest-300" />
               <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                Chat on WhatsApp
+                WhatsApp · {site.whatsappDisplay}
               </a>
             </li>
           </ul>
@@ -93,8 +93,10 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-forest-800/80 px-5 py-6 text-center text-xs text-cream-200/60">
-        © {new Date().getFullYear()} {site.legalName} ({site.rcNumber}). Ajaokuta Road,
-        Lokoja, Kogi State, Nigeria · {site.email}
+        © {new Date().getFullYear()} {site.legalName} ({site.rcNumber}) · {site.legalStatus}
+        <br />
+        {site.address.street}, {site.address.city}, {site.address.state}, Nigeria ·{" "}
+        {site.email}
       </div>
     </footer>
   )

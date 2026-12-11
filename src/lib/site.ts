@@ -2,21 +2,23 @@ export const site = {
   name: "VICKEM Farms",
   legalName: "VICKEM Farms Ltd",
   rcNumber: "RC 1445968",
-  tagline: "Fresh eggs and quality poultry from Lokoja, Kogi State.",
+  legalStatus: "Registered Limited Liability Company",
+  tagline: "Fresh eggs and quality poultry from Elaite, Ajaokuta LGA, Kogi State.",
   description:
-    "VICKEM Farms Ltd supplies fresh table eggs and live poultry — layers, broilers and noilers — from its farm on Ajaokuta Road, Lokoja, Kogi State, Nigeria.",
+    "VICKEM Farms Ltd — a registered limited liability company (RC 1445968) — supplies fresh table eggs and live poultry (layers, broilers and noilers) from its farm on Golden Quarry Road, Elaite, Ajaokuta LGA, Kogi State, Nigeria.",
   address: {
-    street: "Ajaokuta Road",
-    city: "Lokoja",
+    street: "Golden Quarry Road, Elaite",
+    city: "Ajaokuta LGA",
     state: "Kogi State",
     country: "Nigeria",
   },
-  phone: "07067477972",
+  phone: "08034082626",
   whatsapp: "2347067477972",
+  whatsappDisplay: "07067477972",
   email: "vickemcom@gmail.com",
   visitNote:
     "Farm visits are by arrangement. Please call or message ahead so someone is available to attend to you.",
-  mapQuery: "Ajaokuta Road, Lokoja, Kogi State, Nigeria",
+  mapQuery: "Golden Quarry Road, Elaite, Ajaokuta LGA, Kogi State, Nigeria",
   nav: [
     { href: "/", label: "Home" },
     { href: "/products", label: "Products" },
@@ -136,7 +138,7 @@ export const site = {
     {
       question: "Where is the farm located?",
       answer:
-        "VICKEM Farms Ltd is on Ajaokuta Road, Lokoja, Kogi State, Nigeria. Please call or message ahead before visiting so someone can attend to you.",
+        "VICKEM Farms Ltd is on Golden Quarry Road, Elaite, Ajaokuta LGA, Kogi State, Nigeria. The business is a registered limited liability company (RC 1445968). Please call or message ahead before visiting so someone can attend to you.",
     },
   ],
 } as const

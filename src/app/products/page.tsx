@@ -19,7 +19,7 @@ import { site } from "@/lib/site"
 export const metadata: Metadata = {
   title: "Products — Eggs & Live Birds",
   description:
-    "Fresh table eggs by tray or crate, and live layers, broilers and noilers from VICKEM Farms Ltd in Lokoja. Confirm availability and current pricing with the farm.",
+    "Fresh table eggs by tray or crate, and live layers, broilers and noilers from VICKEM Farms Ltd in Elaite, Ajaokuta LGA, Kogi State. Confirm availability and current pricing with the farm.",
 }
 
 const birdTypes = [

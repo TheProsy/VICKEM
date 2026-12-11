@@ -4,6 +4,7 @@ export type Permission =
   | "dashboard.full"
   | "flock.manage"
   | "eggs.record"
+  | "eggs.sell"
   | "feed.manage"
   | "health.manage"
   | "mortality.record"
@@ -68,6 +69,7 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   ],
   attendant: [
     "eggs.record",
+    "eggs.sell",
     "feed.manage",
     "health.manage",
     "mortality.record",

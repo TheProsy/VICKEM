@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://vickemfarms.com"
   ),
   title: {
-    default: "VICKEM Farms Ltd — Fresh Eggs & Quality Poultry in Lokoja",
+    default: "VICKEM Farms Ltd — Fresh Eggs & Quality Poultry in Ajaokuta LGA",
     template: "%s | VICKEM Farms Ltd",
   },
   description: site.description,
@@ -25,7 +25,8 @@ export const metadata: Metadata = {
   keywords: [
     "VICKEM Farms Ltd",
     "VICKEM Farms",
-    "poultry farm Lokoja",
+    "poultry farm Ajaokuta",
+    "poultry farm Kogi State",
     "fresh eggs Kogi",
     "live birds Nigeria",
     "layers broilers noilers",
@@ -71,8 +72,10 @@ const structuredData = {
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   name: site.legalName,
+  legalName: site.legalName,
   description: site.description,
   email: site.email,
+  telephone: site.phone,
   address: {
     "@type": "PostalAddress",
     streetAddress: site.address.street,
@@ -80,7 +83,7 @@ const structuredData = {
     addressRegion: site.address.state,
     addressCountry: "NG",
   },
-  areaServed: "Lokoja, Kogi State, Nigeria",
+  areaServed: "Elaite, Ajaokuta LGA, Kogi State, Nigeria",
   knowsAbout: ["Poultry farming", "Table eggs", "Layers", "Broilers", "Noilers"],
 }
 

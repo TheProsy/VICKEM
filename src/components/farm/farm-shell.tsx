@@ -59,7 +59,7 @@ const NAV: NavItem[] = [
   { href: "/health", label: "Health & Medication", icon: Stethoscope, roles: ["owner", "manager", "attendant"] },
   { href: "/mortality", label: "Mortality Records", icon: Skull, roles: ["owner", "manager", "attendant"] },
   { href: "/inventory", label: "Inventory", icon: Box, roles: ["owner", "manager", "attendant", "storekeeper"] },
-  { href: "/sales", label: "Sales & Orders", icon: ShoppingBag, roles: ["owner", "manager", "sales"] },
+  { href: "/sales", label: "Sales & Orders", icon: ShoppingBag, roles: ["owner", "manager", "sales", "attendant"] },
   { href: "/orders", label: "Order Inbox", icon: Inbox, roles: ["owner", "manager", "sales"] },
   { href: "/expenses", label: "Expenses", icon: DollarSign, roles: ["owner", "manager", "storekeeper"] },
   { href: "/customers", label: "Customers", icon: Users, roles: ["owner", "manager", "sales"] },
@@ -117,7 +117,12 @@ export function FarmShell({ children }: { children: React.ReactNode }) {
     { href: "/eggs", label: "Record eggs", allowed: can(session.role, "eggs.record") },
     { href: "/mortality", label: "Record mortality", allowed: can(session.role, "mortality.record") },
     { href: "/feed", label: "Issue feed", allowed: can(session.role, "feed.manage") },
-    { href: "/sales", label: "New sale", allowed: can(session.role, "sales.record") },
+    {
+      href: "/sales",
+      label: can(session.role, "sales.record") ? "New sale" : "Sell eggs",
+      allowed:
+        can(session.role, "sales.record") || can(session.role, "eggs.sell"),
+    },
     { href: "/expenses", label: "Add expense", allowed: can(session.role, "expenses.record") },
   ].filter((entry) => entry.allowed)
 

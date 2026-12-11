@@ -103,9 +103,9 @@ test("PRD §2.1: Seed farm starts clean with VICKEM Farms Ltd business settings 
   assert.equal(initialState.settings.farmName, "VICKEM Farms Ltd")
   assert.equal(initialState.settings.rcNumber, "RC 1445968")
   assert.equal(initialState.settings.email, "vickemcom@gmail.com")
-  assert.equal(initialState.settings.phone, "07067477972")
-  assert.equal(initialState.settings.address, "Ajaokuta Road")
-  assert.equal(initialState.settings.city, "Lokoja")
+  assert.equal(initialState.settings.phone, "08034082626")
+  assert.equal(initialState.settings.address, "Golden Quarry Road, Elaite")
+  assert.equal(initialState.settings.city, "Ajaokuta LGA")
   assert.equal(initialState.settings.state, "Kogi State")
   assert.equal(initialState.batches.length, 0)
   assert.equal(initialState.sales.length, 0)
@@ -309,11 +309,13 @@ test("PRD §9.6 & §9.7: Feed bag-to-kg conversion and partial supplier payables
   assert.equal(supplierStats(state, "sup-1").unpaid, 35000)
 })
 
-test("PRD §11 & §19.1: Role restrictions isolate attendant from finance, sales, and settings", () => {
+test("PRD §11 & §19.1: Role restrictions let attendants sell eggs but not manage finances or settings", () => {
   assert.equal(can("attendant", "eggs.record"), true)
+  assert.equal(can("attendant", "eggs.sell"), true)
   assert.equal(can("attendant", "mortality.record"), true)
   assert.equal(can("attendant", "reports.finance"), false)
   assert.equal(can("attendant", "sales.record"), false)
+  assert.equal(can("attendant", "sales.admin"), false)
   assert.equal(can("attendant", "settings.manage"), false)
   assert.equal(can("sales", "sales.record"), true)
   assert.equal(can("sales", "suppliers.manage"), false)
@@ -331,13 +333,13 @@ test("PRD §9.12 & §14.1: Unusual mortality alert threshold and CSV export incl
     ["Batch", "Live"],
     [["Layer Batch 001", 345]],
     {
-      farmName: "VICKEM Farms Ltd (Ajaokuta Road, Lokoja)",
+      farmName: "VICKEM Farms Ltd (Golden Quarry Road, Elaite, Ajaokuta LGA)",
       reportTitle: "Flock summary",
       dateRange: "2026-12-01 to 2026-12-05",
       formula: "Opening - Deaths - Sales",
     }
   )
-  assert.ok(csv.includes("VICKEM Farms Ltd (Ajaokuta Road, Lokoja)"))
+  assert.ok(csv.includes("VICKEM Farms Ltd (Golden Quarry Road, Elaite, Ajaokuta LGA)"))
   assert.ok(csv.includes("Flock summary"))
   assert.ok(csv.includes("2026-12-01 to 2026-12-05"))
   assert.ok(csv.includes("Layer Batch 001,345"))

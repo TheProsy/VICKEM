@@ -23,6 +23,7 @@ import { can } from "@/lib/permissions"
 import type { PaymentMethod, Sale } from "@/lib/types"
 import {
   completedSales,
+  eggStock,
   outstandingTotal,
   paymentsBetween,
   revenueBetween,
@@ -49,10 +50,10 @@ export default function SalesPage() {
 
   if (!session) return <FarmShell>{null}</FarmShell>
 
-  if (!can(session.role, "sales.record")) {
+  if (!can(session.role, "sales.record") && !can(session.role, "eggs.sell")) {
     return (
       <FarmShell>
-        <AccessDenied message="Sales are available to owners, managers and sales officers." />
+        <AccessDenied message="Sales are available to owners, managers, sales officers and farm attendants." />
       </FarmShell>
     )
   }
@@ -62,6 +63,10 @@ export default function SalesPage() {
   const collected = paymentsBetween(state, monthStart, todayISO())
   const outstanding = outstandingTotal(state)
   const canVoid = can(session.role, "sales.admin")
+  const eggOnly = !can(session.role, "sales.record")
+  const visibleSales = eggOnly
+    ? state.sales.filter((sale) => sale.items.some((item) => item.kind === "egg"))
+    : state.sales
 
   const openPayment = (sale: Sale) => {
     setPaymentFor(sale)
@@ -121,49 +126,68 @@ export default function SalesPage() {
     <FarmShell>
       <div className={receipt ? "print:hidden" : undefined}>
         <PageHeader
-        title="Sales & Payments"
-        subtitle="Record egg and bird sales, track balances and issue receipts."
+        title={eggOnly ? "Egg Sales" : "Sales & Payments"}
+        subtitle={
+          eggOnly
+            ? "Record egg sales and issue receipts. Payments follow-up and voiding stay with the farm office."
+            : "Record egg and bird sales, track balances and issue receipts."
+        }
         actions={
           <button
             type="button"
             onClick={() => setSaleOpen(true)}
             className="inline-flex items-center gap-1 rounded-md bg-forest-700 px-4 py-2 text-sm font-medium text-white hover:bg-forest-600"
           >
-            <Plus className="h-4 w-4" /> New sale
+            <Plus className="h-4 w-4" /> {eggOnly ? "Sell eggs" : "New sale"}
           </button>
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Sales today" value={naira(todaySales(state))} />
-        <Stat
-          label="Revenue this month"
-          value={naira(revenue)}
-          hint={`${naira(collected)} actually collected`}
-          tone="good"
-        />
-        <Stat
-          label="Outstanding balances"
-          value={naira(outstanding)}
-          tone={outstanding > 0 ? "warn" : "good"}
-        />
-        <Stat
-          label="Completed sales"
-          value={completedSales(state).length}
-          hint={`${state.payments.length} payments logged`}
-        />
-      </div>
+      {eggOnly ? (
+        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+          <Stat
+            label="Egg stock available"
+            value={`${eggStock(state).toLocaleString()} eggs`}
+            hint="Deducted per egg when a sale is recorded"
+          />
+          <Stat
+            label="Egg sales recorded"
+            value={visibleSales.length}
+            hint="Receipts saved on this workspace"
+          />
+        </div>
+      ) : (
+        <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Stat label="Sales today" value={naira(todaySales(state))} />
+          <Stat
+            label="Revenue this month"
+            value={naira(revenue)}
+            hint={`${naira(collected)} actually collected`}
+            tone="good"
+          />
+          <Stat
+            label="Outstanding balances"
+            value={naira(outstanding)}
+            tone={outstanding > 0 ? "warn" : "good"}
+          />
+          <Stat
+            label="Completed sales"
+            value={completedSales(state).length}
+            hint={`${state.payments.length} payments logged`}
+          />
+        </div>
+      )}
 
       <Card
-        title="Sales"
+        title={eggOnly ? "Egg sales" : "Sales"}
         action={
           <span className="text-xs text-stone-400">
-            Price list is managed in Settings
+            {eggOnly ? "Prices can be edited on each sale" : "Price list is managed in Settings"}
           </span>
         }
       >
         <DataTable
-          rows={state.sales}
+          rows={visibleSales}
           keyOf={(sale) => sale.id}
           empty="No sales yet. Record your first sale."
           columns={[
@@ -195,34 +219,43 @@ export default function SalesPage() {
               header: "Items",
               cell: (sale) => (
                 <span className="text-xs text-stone-500">
-                  {sale.items
+                  {(eggOnly
+                    ? sale.items.filter((item) => item.kind === "egg")
+                    : sale.items
+                  )
                     .map((item) => `${item.qty}× ${item.description}`)
                     .join(", ")}
                 </span>
               ),
             },
             { header: "Total", align: "right", cell: (sale) => naira(sale.total) },
-            {
-              header: "Paid",
-              align: "right",
-              cell: (sale) => naira(salePaid(state, sale)),
-            },
-            {
-              header: "Balance",
-              align: "right",
-              cell: (sale) => {
-                const balance = saleBalance(state, sale)
-                return (
-                  <span
-                    className={
-                      balance > 0 ? "font-semibold text-danger-500" : "text-success-600"
-                    }
-                  >
-                    {naira(balance)}
-                  </span>
-                )
-              },
-            },
+            ...(eggOnly
+              ? []
+              : [
+                  {
+                    header: "Paid",
+                    align: "right" as const,
+                    cell: (sale: Sale) => naira(salePaid(state, sale)),
+                  },
+                  {
+                    header: "Balance",
+                    align: "right" as const,
+                    cell: (sale: Sale) => {
+                      const balance = saleBalance(state, sale)
+                      return (
+                        <span
+                          className={
+                            balance > 0
+                              ? "font-semibold text-danger-500"
+                              : "text-success-600"
+                          }
+                        >
+                          {naira(balance)}
+                        </span>
+                      )
+                    },
+                  },
+                ]),
             {
               header: "Status",
               align: "center",
@@ -247,58 +280,64 @@ export default function SalesPage() {
                 )
               },
             },
-            {
-              header: "Actions",
-              align: "right",
-              cell: (sale) => (
-                <div className="flex flex-wrap justify-end gap-1">
-                  {sale.status === "completed" &&
-                    sale.initialPaymentStatus === "pending" &&
-                    canVoid && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          actions.confirmSaleInitialPayment(sale.id)
-                          toast({
-                            title: "Transfer confirmed",
-                            description: `${sale.number} initial payment confirmed.`,
-                          })
-                        }}
-                        className="rounded-md bg-harvest-500 px-2 py-1 text-xs font-medium text-white hover:bg-harvest-600"
-                      >
-                        Confirm transfer
-                      </button>
-                    )}
-                  {sale.status === "completed" && saleBalance(state, sale) > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => openPayment(sale)}
-                      className="rounded-md border border-forest-300 px-2 py-1 text-xs font-medium text-forest-700 hover:bg-forest-50"
-                    >
-                      Payment
-                    </button>
-                  )}
-                  {canVoid && sale.status === "completed" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setVoidFor(sale)
-                        setVoidReason("")
-                      }}
-                      className="rounded-md border border-stone-300 px-2 py-1 text-xs text-stone-600 hover:bg-stone-50"
-                    >
-                      Void
-                    </button>
-                  )}
-                </div>
-              ),
-            },
+            ...(eggOnly
+              ? []
+              : [
+                  {
+                    header: "Actions",
+                    align: "right" as const,
+                    cell: (sale: Sale) => (
+                      <div className="flex flex-wrap justify-end gap-1">
+                        {sale.status === "completed" &&
+                          sale.initialPaymentStatus === "pending" &&
+                          canVoid && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                actions.confirmSaleInitialPayment(sale.id)
+                                toast({
+                                  title: "Transfer confirmed",
+                                  description: `${sale.number} initial payment confirmed.`,
+                                })
+                              }}
+                              className="rounded-md bg-harvest-500 px-2 py-1 text-xs font-medium text-white hover:bg-harvest-600"
+                            >
+                              Confirm transfer
+                            </button>
+                          )}
+                        {sale.status === "completed" &&
+                          saleBalance(state, sale) > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => openPayment(sale)}
+                              className="rounded-md border border-forest-300 px-2 py-1 text-xs font-medium text-forest-700 hover:bg-forest-50"
+                            >
+                              Payment
+                            </button>
+                          )}
+                        {canVoid && sale.status === "completed" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVoidFor(sale)
+                              setVoidReason("")
+                            }}
+                            className="rounded-md border border-stone-300 px-2 py-1 text-xs text-stone-600 hover:bg-stone-50"
+                          >
+                            Void
+                          </button>
+                        )}
+                      </div>
+                    ),
+                  },
+                ]),
           ]}
         />
       </Card>
 
-      <div className="mt-6">
-        <Card title="Payments">
+      {!eggOnly && (
+        <div className="mt-6">
+          <Card title="Payments">
           <DataTable
             rows={state.payments}
             keyOf={(payment) => payment.id}
@@ -346,12 +385,14 @@ export default function SalesPage() {
             ]}
           />
         </Card>
-      </div>
+        </div>
+      )}
       </div>
 
       <SaleForm
         open={saleOpen}
         onClose={() => setSaleOpen(false)}
+        eggOnly={eggOnly}
         onCreated={(sale) => {
           setSaleOpen(false)
           setReceipt(sale)

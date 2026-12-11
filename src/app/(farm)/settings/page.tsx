@@ -53,6 +53,9 @@ export default function SettingsPage() {
   const [inventoryItemEdits, setInventoryItemEdit] = useState<
     Record<string, Partial<InventoryItemInput>>
   >({})
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [passwordBusy, setPasswordBusy] = useState(false)
 
   if (!session) return <FarmShell>{null}</FarmShell>
 
@@ -70,6 +73,43 @@ export default function SettingsPage() {
       title: "Settings saved",
       description: "Farm profile and public website details updated.",
     })
+  }
+
+  const changePassword = async () => {
+    if (newPassword.length < 8) {
+      toast({
+        title: "Password too short",
+        description: "Use at least 8 characters.",
+        variant: "destructive",
+      })
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: "Passwords do not match",
+        description: "Re-enter the same new password in both fields.",
+        variant: "destructive",
+      })
+      return
+    }
+    setPasswordBusy(true)
+    try {
+      await actions.changePassword(newPassword)
+      toast({
+        title: "Password updated",
+        description: "Use your new password the next time you sign in.",
+      })
+      setNewPassword("")
+      setConfirmPassword("")
+    } catch (error) {
+      toast({
+        title: "Could not update password",
+        description: error instanceof Error ? error.message : "Check your connection.",
+        variant: "destructive",
+      })
+    } finally {
+      setPasswordBusy(false)
+    }
   }
 
   const emptyHouseForm = () => ({
@@ -302,7 +342,7 @@ export default function SettingsPage() {
                 onChange={(event) =>
                   setForm({ ...form, publicAvailabilityNote: event.target.value })
                 }
-                placeholder="e.g. Same-day Lokoja pickup before 4pm"
+                placeholder="e.g. Same-day Ajaokuta pickup before 4pm"
               />
             </Field>
             <button
@@ -493,6 +533,38 @@ export default function SettingsPage() {
                 Sign out
               </button>
             </div>
+            {session.mode === "supabase" && (
+              <div className="mt-4 border-t border-stone-200 pt-4">
+                <p className="text-sm font-medium text-stone-800">Change your password</p>
+                <p className="mt-1 text-xs text-stone-500">
+                  Use a unique password you do not use on any other website.
+                </p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <TextInput
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="New password (min 8 characters)"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                  />
+                  <TextInput
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={passwordBusy}
+                  onClick={changePassword}
+                  className="mt-2 rounded-md bg-forest-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {passwordBusy ? "Updating…" : "Update password"}
+                </button>
+              </div>
+            )}
           </Card>
         </div>
 
