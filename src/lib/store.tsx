@@ -59,6 +59,7 @@ import {
   writeWorkspaceState,
 } from "./offline-db"
 import { database, isSupabaseConfigured } from "./supabase"
+import { mergeWorkspaceStates } from "./workspace-merge"
 
 const STORAGE_KEY = "vickem-state-v4"
 const SESSION_KEY = "vickem-session-v2"
@@ -379,16 +380,19 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
   const onlineRef = React.useRef(online)
   const cloudHydratedRef = React.useRef(false)
   const cloudUpdatedAtRef = React.useRef<string | null>(null)
-  const applyCountRef = React.useRef(0)
+  const lastChangeAtRef = React.useRef(0)
+  const lastPushedJsonRef = React.useRef<string | null>(null)
   const syncInFlightRef = React.useRef(false)
   const syncPendingRef = React.useRef(false)
   onlineRef.current = online
 
-  const pushToCloud = React.useCallback(async (userId: string) => {
+  const pushToCloud = React.useCallback(async (userId: string, force = false) => {
     if (syncInFlightRef.current) {
       syncPendingRef.current = true
       return
     }
+    const snapshot = JSON.stringify(stateRef.current)
+    if (!force && lastPushedJsonRef.current === snapshot) return
     syncInFlightRef.current = true
     try {
       const nextStamp = now()
@@ -398,9 +402,14 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         updated_at: nextStamp,
         updated_by: userId,
       })
-      if (!error) cloudUpdatedAtRef.current = nextStamp
-    } catch {
-      /* retried on the next change */
+      if (!error) {
+        cloudUpdatedAtRef.current = nextStamp
+        lastPushedJsonRef.current = snapshot
+      } else {
+        console.warn("VICKEM cloud save failed:", error.message)
+      }
+    } catch (error) {
+      console.warn("VICKEM cloud save failed:", error)
     } finally {
       syncInFlightRef.current = false
       if (syncPendingRef.current) {
@@ -415,7 +424,6 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
 
   const hydrateFromSupabase = React.useCallback(async (userId: string) => {
     if (!isSupabaseConfigured) return
-    const startedApplyCount = applyCountRef.current
     try {
       const [wsResult, ordersResult] = await Promise.all([
         database
@@ -436,68 +444,69 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
         if (wsErr.code === "42P01" || wsErr.message?.includes("does not exist")) {
           setCloudStatus("schema_pending")
         }
+        console.warn("VICKEM cloud load failed:", wsErr.message)
         return
       }
 
       setCloudStatus("connected")
-      let nextState = stateRef.current
-      if (ws?.state && typeof ws.state === "object" && Array.isArray((ws.state as FarmState).batches)) {
-        cloudUpdatedAtRef.current = ws.updated_at ? String(ws.updated_at) : null
-        nextState = {
-          ...initialState,
-          ...(ws.state as Partial<FarmState>),
-          settings: {
-            ...initialState.settings,
-            ...((ws.state as Partial<FarmState>).settings ?? {}),
-          },
-        }
-      } else {
+      cloudHydratedRef.current = true
+
+      if (!ws?.state || typeof ws.state !== "object") {
+        // No shared copy exists yet: publish this device's records.
         const stamp = now()
-        await database.from("farm_workspace_state").upsert({
+        const { error } = await database.from("farm_workspace_state").upsert({
           id: 1,
-          state: nextState,
+          state: stateRef.current,
           updated_at: stamp,
           updated_by: userId,
         })
-        cloudUpdatedAtRef.current = stamp
+        if (!error) {
+          cloudUpdatedAtRef.current = stamp
+          lastPushedJsonRef.current = JSON.stringify(stateRef.current)
+        } else {
+          console.warn("VICKEM cloud save failed:", error.message)
+        }
+        setHydratedTick((tick) => tick + 1)
+        return
       }
 
-      // Merge any website enquiries submitted directly into `orders`
+      const rawCloud = ws.state as Partial<FarmState>
+      const cloudState: FarmState = {
+        ...initialState,
+        ...rawCloud,
+        settings: { ...initialState.settings, ...(rawCloud.settings ?? {}) },
+      }
+
+      // Merge any website enquiries submitted directly into `orders`.
       const cloudOrders = ordersResult.data
       if (Array.isArray(cloudOrders) && cloudOrders.length > 0) {
-        const existingRefs = new Set(nextState.orders.map((o) => o.ref))
-        const mappedOrders: Order[] = cloudOrders
-          .filter((row) => !existingRefs.has(row.order_ref))
-          .map((row) => mapCloudOrder(row))
-        if (mappedOrders.length > 0) {
-          nextState = {
-            ...nextState,
-            orders: [...mappedOrders, ...nextState.orders],
-          }
-        }
+        cloudState.orders = [
+          ...cloudOrders.map((row) => mapCloudOrder(row)),
+          ...cloudState.orders,
+        ]
       }
 
-      cloudHydratedRef.current = true
-      if (applyCountRef.current === startedApplyCount) {
-        stateRef.current = nextState
-        setState(nextState)
+      const merged = mergeWorkspaceStates(stateRef.current, cloudState, "cloud")
+      const currentJson = JSON.stringify(stateRef.current)
+      const mergedJson = JSON.stringify(merged)
+      const cloudJson = JSON.stringify(cloudState)
+      if (ws.updated_at) cloudUpdatedAtRef.current = String(ws.updated_at)
+      if (mergedJson !== currentJson) {
+        stateRef.current = merged
+        setState(merged)
+      }
+      if (mergedJson === cloudJson) {
+        // The device simply adopted the shared copy; no upload needed yet.
+        lastPushedJsonRef.current = mergedJson
       } else {
-        // Someone already used the app while the cloud copy was loading,
-        // so keep their edits and only pull in any missing website orders.
-        const current = stateRef.current
-        const currentRefs = new Set(current.orders.map((o) => o.ref))
-        const freshOrders = nextState.orders.filter((o) => !currentRefs.has(o.ref))
-        if (freshOrders.length > 0) {
-          const merged = { ...current, orders: [...freshOrders, ...current.orders] }
-          stateRef.current = merged
-          setState(merged)
-        }
+        // This device holds records the shared copy is missing: publish them.
+        void pushToCloud(userId, true).catch(() => undefined)
       }
       setHydratedTick((tick) => tick + 1)
-    } catch {
-      /* ignore network hiccup; offline cache remains active */
+    } catch (error) {
+      console.warn("VICKEM cloud load failed:", error)
     }
-  }, [])
+  }, [pushToCloud])
 
   React.useEffect(() => {
     let active = true
@@ -712,8 +721,9 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("pagehide", flush)
   }, [])
 
-  // Pull new website enquiries periodically instead of reading the full
-  // workspace copy on every save.
+  // Pull the shared workspace copy periodically so records made on another
+  // device appear here too, then let the state effect push anything merged in
+  // from this device that the shared copy did not have yet.
   React.useEffect(() => {
     if (
       !isSupabaseConfigured ||
@@ -724,39 +734,80 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
       return
     }
     let cancelled = false
-    const pullOrders = async () => {
+    const pullFromCloud = async () => {
       if (cancelled || !cloudHydratedRef.current) return
+      if (syncInFlightRef.current) return
+      if (Date.now() - lastChangeAtRef.current < 15_000) return
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return
       try {
-        const { data, error } = await database
-          .from("orders")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(100)
-        if (error || cancelled || !Array.isArray(data) || data.length === 0) return
-        const current = stateRef.current
-        const existing = new Set(current.orders.map((order) => order.ref))
-        const fresh = data
-          .filter((row) => !existing.has(row.order_ref))
-          .map((row) => mapCloudOrder(row))
-        if (fresh.length === 0) return
-        const next = { ...current, orders: [...fresh, ...current.orders] }
-        stateRef.current = next
-        setState(next)
+        const [wsResult, ordersResult] = await Promise.all([
+          database
+            .from("farm_workspace_state")
+            .select("state, updated_at")
+            .eq("id", 1)
+            .maybeSingle(),
+          database
+            .from("orders")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(100),
+        ])
+        if (cancelled) return
+        const { data: ws, error } = wsResult
+        if (error) return
+        if (!ws?.state || typeof ws.state !== "object") return
+        const stamp = ws.updated_at ? String(ws.updated_at) : null
+        if (stamp && stamp === cloudUpdatedAtRef.current) return
+
+        const rawCloud = ws.state as Partial<FarmState>
+        const cloudState: FarmState = {
+          ...initialState,
+          ...rawCloud,
+          settings: { ...initialState.settings, ...(rawCloud.settings ?? {}) },
+        }
+        if (Array.isArray(ordersResult.data) && ordersResult.data.length > 0) {
+          cloudState.orders = [
+            ...ordersResult.data.map((row) => mapCloudOrder(row)),
+            ...cloudState.orders,
+          ]
+        }
+
+        const merged = mergeWorkspaceStates(stateRef.current, cloudState, "cloud")
+        const mergedJson = JSON.stringify(merged)
+        const currentJson = JSON.stringify(stateRef.current)
+        const cloudJson = JSON.stringify(cloudState)
+        if (stamp) cloudUpdatedAtRef.current = stamp
+        if (mergedJson !== currentJson) {
+          stateRef.current = merged
+          setState(merged)
+        }
+        if (mergedJson === cloudJson) {
+          lastPushedJsonRef.current = mergedJson
+        } else {
+          const userId = sessionRef.current?.userId
+          if (userId) void pushToCloud(userId, true).catch(() => undefined)
+        }
       } catch {
         /* try again on the next interval */
       }
     }
     const interval = window.setInterval(() => {
-      pullOrders().catch(() => undefined)
-    }, 120_000)
-    window.addEventListener("focus", pullOrders)
+      pullFromCloud().catch(() => undefined)
+    }, 45_000)
+    window.addEventListener("focus", pullFromCloud)
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        pullFromCloud().catch(() => undefined)
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
     return () => {
       cancelled = true
       window.clearInterval(interval)
-      window.removeEventListener("focus", pullOrders)
+      window.removeEventListener("focus", pullFromCloud)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [online, session, cloudStatus])
+  }, [online, session, cloudStatus, pushToCloud])
 
   React.useEffect(() => {
     if (!ready) return
@@ -802,7 +853,7 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
 
   const apply = React.useCallback((mutator: (current: FarmState) => FarmState) => {
     const next = mutator(stateRef.current)
-    applyCountRef.current += 1
+    lastChangeAtRef.current = Date.now()
     stateRef.current = next
     setState(next)
     return next
@@ -2515,70 +2566,78 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     const syncNow = () => {
       if (!onlineRef.current) return
       const current = stateRef.current
+      const liveUser = sessionRef.current
       const pending = current.syncQueue.filter(
         (item) => item.status === "pending" || item.status === "failed"
       )
-      if (pending.length === 0) return
+      if (pending.length > 0) {
+        setSyncing(true)
+        const seenKeys = new Set(
+          current.syncQueue
+            .filter((item) => item.status === "synced")
+            .map((item) => item.idempotencyKey)
+        )
+        const batchDateModuleCount = new Map<string, number>()
+        const syncedTimestamp = now()
+        let syncedCount = 0
+        let conflictCount = 0
 
-      setSyncing(true)
-      const seenKeys = new Set(
-        current.syncQueue
-          .filter((item) => item.status === "synced")
-          .map((item) => item.idempotencyKey)
-      )
-      const batchDateModuleCount = new Map<string, number>()
-      const syncedTimestamp = now()
-      let syncedCount = 0
-      let conflictCount = 0
+        const updatedQueue = current.syncQueue.map((item) => {
+          if (item.status !== "pending" && item.status !== "failed") return item
+          if (seenKeys.has(item.idempotencyKey)) {
+            return {
+              ...item,
+              status: "synced" as const,
+              syncedAt: syncedTimestamp,
+            }
+          }
+          seenKeys.add(item.idempotencyKey)
 
-      const updatedQueue = current.syncQueue.map((item) => {
-        if (item.status !== "pending" && item.status !== "failed") return item
-        if (seenKeys.has(item.idempotencyKey)) {
+          const payload = item.payload
+          if (
+            payload &&
+            typeof payload.batchId === "string" &&
+            typeof payload.date === "string"
+          ) {
+            const sig = `${item.module}:${payload.batchId}:${payload.date}`
+            const count = (batchDateModuleCount.get(sig) ?? 0) + 1
+            batchDateModuleCount.set(sig, count)
+            if (count > 1) {
+              conflictCount += 1
+              return {
+                ...item,
+                status: "conflict_review" as const,
+                conflictReason: `Potential duplicate ${item.module} entry for the same batch and date (${payload.date}). Manager review required.`,
+              }
+            }
+          }
+
+          syncedCount += 1
           return {
             ...item,
             status: "synced" as const,
             syncedAt: syncedTimestamp,
+            errorMessage: undefined,
           }
-        }
-        seenKeys.add(item.idempotencyKey)
+        })
 
-        const payload = item.payload
-        if (payload && typeof payload.batchId === "string" && typeof payload.date === "string") {
-          const sig = `${item.module}:${payload.batchId}:${payload.date}`
-          const count = (batchDateModuleCount.get(sig) ?? 0) + 1
-          batchDateModuleCount.set(sig, count)
-          if (count > 1) {
-            conflictCount += 1
-            return {
-              ...item,
-              status: "conflict_review" as const,
-              conflictReason: `Potential duplicate ${item.module} entry for the same batch and date (${payload.date}). Manager review required.`,
-            }
-          }
-        }
-
-        syncedCount += 1
-        return {
-          ...item,
-          status: "synced" as const,
-          syncedAt: syncedTimestamp,
-          errorMessage: undefined,
-        }
-      })
-
-      const next = finish(
-        {
-          ...current,
-          syncQueue: updatedQueue,
-        },
-        "sync",
-        "System",
-        conflictCount > 0
-          ? `${syncedCount} record(s) synced; ${conflictCount} flagged for conflict review`
-          : `${syncedCount} queued record(s) synchronised`
-      )
-      apply(() => next)
-      setSyncing(false)
+        const next = finish(
+          {
+            ...current,
+            syncQueue: updatedQueue,
+          },
+          "sync",
+          "System",
+          conflictCount > 0
+            ? `${syncedCount} record(s) synced; ${conflictCount} flagged for conflict review`
+            : `${syncedCount} queued record(s) synchronised`
+        )
+        apply(() => next)
+        setSyncing(false)
+      }
+      if (liveUser?.mode === "supabase" && liveUser.userId) {
+        hydrateFromSupabase(liveUser.userId).catch(() => undefined)
+      }
     }
 
     const retrySyncItem = (id: string) => {

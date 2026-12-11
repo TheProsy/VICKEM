@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./src/tests/register-ts.mjs --test src/tests/prd-acceptance.test.ts"
+    "test": "node --import ./src/tests/register-ts.mjs --test src/tests/prd-acceptance.test.ts src/tests/workspace-merge.test.ts"
   },
   "keywords": [
     "poultry",
