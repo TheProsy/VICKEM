@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Image from "next/image"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react"
 import { PublicShell } from "@/components/public/public-shell"
 import { AvailabilityStrip } from "@/components/public/availability-strip"
+import { Photo } from "@/components/public/photo"
 import {
   Backdrop3D,
   EggBasketIcon,
@@ -128,13 +128,11 @@ export default function HomePage() {
 
           <div className="relative animate-fade-up">
             <div className="card-3d relative aspect-[4/5] overflow-hidden rounded-[1.75rem] border border-forest-200/80 bg-mint-100 shadow-xl sm:aspect-[5/4] lg:aspect-[4/5]">
-              <Image
+              <Photo
                 src="/images/hero-hen.jpg"
                 alt="A healthy brown hen at the farm"
-                fill
-                priority
                 sizes="(min-width: 1024px) 44vw, 100vw"
-                className="object-cover"
+                priority
               />
             </div>
             <div className="animate-float-slow absolute -bottom-5 left-4 right-4 rounded-2xl border border-forest-100 bg-white/95 p-4 shadow-xl backdrop-blur sm:left-6 sm:right-auto sm:max-w-xs">
@@ -185,12 +183,11 @@ export default function HomePage() {
                 className="card-3d group overflow-hidden rounded-2xl border border-forest-100 bg-cream-50"
               >
                 <div className="relative aspect-[16/9] overflow-hidden">
-                  <Image
+                  <Photo
                     src={product.image}
                     alt={product.alt}
-                    fill
                     sizes="(min-width: 768px) 50vw, 100vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/60 bg-white/90 text-forest-800 shadow-sm backdrop-blur-sm">
                     {product.id === "eggs" ? (
@@ -256,30 +253,24 @@ export default function HomePage() {
         <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:px-8">
           <div className="grid grid-cols-2 gap-4">
             <div className="relative col-span-2 aspect-[16/9] overflow-hidden rounded-2xl">
-              <Image
+              <Photo
                 src="/images/house.jpg"
                 alt="Hens inside a poultry house"
-                fill
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
               />
             </div>
             <div className="relative aspect-square overflow-hidden rounded-2xl">
-              <Image
+              <Photo
                 src="/images/eggs-close.jpg"
                 alt="Fresh eggs in a tray"
-                fill
                 sizes="(min-width: 1024px) 25vw, 50vw"
-                className="object-cover"
               />
             </div>
             <div className="relative aspect-square overflow-hidden rounded-2xl">
-              <Image
+              <Photo
                 src="/images/feeding.jpg"
                 alt="A farm attendant feeding chickens"
-                fill
                 sizes="(min-width: 1024px) 25vw, 50vw"
-                className="object-cover"
               />
             </div>
           </div>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
-import Image from "next/image"
 import Link from "next/link"
 import { ClipboardCheck, MapPin, MessageCircle, Phone } from "lucide-react"
 import { PublicShell } from "@/components/public/public-shell"
 import { PageIntro } from "@/components/public/page-intro"
 import { Backdrop3D } from "@/components/public/chicken-icons"
+import { Photo } from "@/components/public/photo"
 import { mapsHref, site, telHref, whatsappHref } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -24,12 +24,10 @@ export default function AboutPage() {
 
       <section className="mx-auto grid max-w-6xl gap-10 px-5 py-14 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-16">
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-forest-100">
-          <Image
+          <Photo
             src="/images/eggs-basket.jpg"
             alt="A basket of fresh eggs collected on the farm"
-            fill
             sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
           />
         </div>
         <div>

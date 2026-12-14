@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Info } from "lucide-react"
 import { PublicShell } from "@/components/public/public-shell"
@@ -12,6 +11,7 @@ import {
   HenIcon,
   RoosterIcon,
 } from "@/components/public/chicken-icons"
+import { Photo } from "@/components/public/photo"
 import { PriceList } from "@/components/public/price-list"
 import { EnquiryForm } from "@/components/public/enquiry-form"
 import { site } from "@/lib/site"
@@ -54,12 +54,10 @@ export default function ProductsPage() {
       <section className="mx-auto max-w-6xl px-5 py-14 lg:px-8 lg:py-16">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
           <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-forest-100">
-            <Image
+            <Photo
               src="/images/eggs-tray.jpg"
               alt="Tray of fresh table eggs"
-              fill
               sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
               priority
             />
           </div>
@@ -126,12 +124,10 @@ export default function ProductsPage() {
             </Link>
           </div>
           <div className="relative order-1 aspect-[4/3] overflow-hidden rounded-2xl border border-forest-100 lg:order-2">
-            <Image
+            <Photo
               src="/images/flock.jpg"
               alt="Chickens on the farm"
-              fill
               sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
             />
           </div>
         </div>

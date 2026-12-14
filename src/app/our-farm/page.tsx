@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Image from "next/image"
 import Link from "next/link"
 import { CalendarCheck, MapPin, ShieldCheck } from "lucide-react"
 import { PublicShell } from "@/components/public/public-shell"
@@ -10,6 +9,7 @@ import {
   HenIcon,
   RoosterIcon,
 } from "@/components/public/chicken-icons"
+import { Photo } from "@/components/public/photo"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -29,22 +29,18 @@ export default function OurFarmPage() {
 
       <section className="mx-auto grid max-w-6xl gap-8 px-5 py-14 lg:grid-cols-3 lg:px-8">
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl lg:col-span-2">
-          <Image
+          <Photo
             src="/images/house.jpg"
             alt="Hens inside one of the poultry houses"
-            fill
             sizes="(min-width: 1024px) 66vw, 100vw"
-            className="object-cover"
             priority
           />
         </div>
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-          <Image
+          <Photo
             src="/images/feeding-grain.jpg"
             alt="Chickens feeding on grain"
-            fill
             sizes="(min-width: 1024px) 33vw, 100vw"
-            className="object-cover"
           />
         </div>
       </section>
@@ -130,12 +126,10 @@ export default function OurFarmPage() {
           </div>
         </div>
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-forest-100">
-          <Image
+          <Photo
             src="/images/hen-close.jpg"
             alt="Close-up of a chicken on the farm"
-            fill
             sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
           />
         </div>
         </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "vicfarm-shell-v3"
+const CACHE_NAME = "vicfarm-shell-v4"
 const PRECACHE_ASSETS = ["/icons/icon-192.png", "/icons/icon-512.png"]
 const NAVIGATION_TIMEOUT_MS = 4000
 
@@ -40,6 +40,9 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return
   if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return
   if (url.pathname.startsWith("/api/")) return
+  // Photo URLs are plain <img> requests now; the CDN caches them and the
+  // browser retries cleanly on flaky networks without the worker in the way.
+  if (url.pathname.startsWith("/_next/image")) return
 
   if (request.mode === "navigate") {
     // Network-first with a short timeout so flaky connections never hang the
@@ -87,7 +90,7 @@ self.addEventListener("fetch", (event) => {
             }
             return response
           })
-          .catch(() => cached)
+          .catch(() => cached ?? Response.error())
     )
   )
 })
