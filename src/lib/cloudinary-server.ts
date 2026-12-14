@@ -10,6 +10,8 @@ import {
 
 const API_BASE = "https://api.cloudinary.com/v1_1"
 
+export const GALLERY_CACHE_TAG = "gallery-media"
+
 type CloudinaryConfig = {
   cloudName: string
   apiKey: string
@@ -60,7 +62,7 @@ async function listByType(
   try {
     const res = await fetch(url, {
       headers: { Authorization: basicAuth(config) },
-      next: { revalidate: 300 },
+      next: { revalidate: 300, tags: [GALLERY_CACHE_TAG] },
     })
     if (!res.ok) return []
     const payload = await readJson(res)

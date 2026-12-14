@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { requireFarmOwner } from "@/lib/api-caller"
+import { GALLERY_CACHE_TAG } from "@/lib/cloudinary-server"
 
 export const runtime = "nodejs"
 
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
     )
   }
 
+  revalidateTag(GALLERY_CACHE_TAG)
   revalidatePath("/gallery")
   return NextResponse.json({ ok: true })
 }
