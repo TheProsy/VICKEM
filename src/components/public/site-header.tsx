@@ -58,7 +58,7 @@ export function SiteHeader() {
         </div>
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-forest-200 text-forest-900 lg:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-forest-200 text-forest-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2 lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? "Close menu" : "Open menu"}

@@ -208,7 +208,7 @@ export function GalleryUploader({ getToken, ownerName, onUploaded }: Props) {
           type="button"
           onClick={() => setOpen((value) => !value)}
           disabled={busy}
-          className="inline-flex items-center gap-2 rounded-lg bg-forest-900 px-4 py-2 text-sm font-semibold text-cream-50 hover:bg-forest-800 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-forest-900 px-4 py-2 text-sm font-semibold text-cream-50 hover:bg-forest-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {open ? <X className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" />}
           {open ? "Close" : "Add photos & videos"}
@@ -224,7 +224,7 @@ export function GalleryUploader({ getToken, ownerName, onUploaded }: Props) {
                 value={group}
                 onChange={(event) => setGroup(event.target.value as GalleryGroup)}
                 disabled={busy}
-                className="rounded-lg border border-forest-200 bg-white px-3 py-2 text-sm text-charcoal-900 focus:border-forest-500 focus:outline-none"
+                className="rounded-lg border border-forest-200 bg-white px-3 py-2.5 text-sm text-charcoal-900 focus:border-forest-500 focus:outline-none"
               >
                 {GALLERY_GROUPS.map((option) => (
                   <option key={option} value={option}>
@@ -241,7 +241,7 @@ export function GalleryUploader({ getToken, ownerName, onUploaded }: Props) {
                 maxLength={120}
                 disabled={busy}
                 placeholder="e.g. Morning collection from the layer house"
-                className="rounded-lg border border-forest-200 bg-white px-3 py-2 text-sm text-charcoal-900 focus:border-forest-500 focus:outline-none"
+                className="rounded-lg border border-forest-200 bg-white px-3 py-2.5 text-sm text-charcoal-900 focus:border-forest-500 focus:outline-none"
               />
             </label>
           </div>
@@ -260,7 +260,7 @@ export function GalleryUploader({ getToken, ownerName, onUploaded }: Props) {
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={busy}
-              className="inline-flex items-center gap-2 rounded-lg border border-forest-300 bg-white px-4 py-2 text-sm font-semibold text-forest-900 hover:border-forest-500 disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-forest-300 bg-white px-4 py-2 text-sm font-semibold text-forest-900 hover:border-forest-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2 disabled:opacity-60"
             >
               <Upload className="h-4 w-4" />
               Choose files
@@ -295,7 +295,7 @@ export function GalleryUploader({ getToken, ownerName, onUploaded }: Props) {
                     }
                     disabled={busy}
                     aria-label={`Remove ${file.name}`}
-                    className="rounded-full p-1 text-stone-500 hover:bg-stone-100 hover:text-red-600 disabled:opacity-50"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2 disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -327,7 +327,7 @@ export function GalleryUploader({ getToken, ownerName, onUploaded }: Props) {
               type="button"
               onClick={upload}
               disabled={busy || files.length === 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-forest-900 px-4 py-2 text-sm font-semibold text-cream-50 hover:bg-forest-800 disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-forest-900 px-4 py-2 text-sm font-semibold text-cream-50 hover:bg-forest-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               {busy ? "Uploading..." : `Upload ${files.length || ""}`.trim()}

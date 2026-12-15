@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { ChevronLeft, ChevronRight, Loader2, Play, Trash2, X } from "lucide-react"
 import { site } from "@/lib/site"
@@ -47,10 +48,21 @@ export function GalleryGrid({ managed }: { managed: GalleryMedia[] }) {
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState("")
+  const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     setServerMedia(managed)
   }, [managed])
+
+  useEffect(() => {
+    if (active === null) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    closeRef.current?.focus()
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [active])
 
   const combined = useMemo(() => {
     const byId = new Map<string, GalleryMedia>()
@@ -166,7 +178,7 @@ export function GalleryGrid({ managed }: { managed: GalleryMedia[] }) {
               setActive(null)
             }}
             className={cn(
-              "rounded-full border px-4 py-1.5 text-sm font-medium",
+              "min-h-11 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2",
               group === option
                 ? "border-forest-900 bg-forest-900 text-cream-50"
                 : "border-forest-200 bg-white text-charcoal-700 hover:border-forest-400"
@@ -183,7 +195,11 @@ export function GalleryGrid({ managed }: { managed: GalleryMedia[] }) {
             key={item.key}
             className="card-3d group relative overflow-hidden rounded-2xl border border-forest-100 bg-white text-left"
           >
-            <button type="button" onClick={() => setActive(index)} className="block w-full text-left">
+            <button
+              type="button"
+              onClick={() => setActive(index)}
+              className="block w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest-500"
+            >
               <span className="relative block aspect-[4/3] overflow-hidden">
                 {item.staticPhoto ? (
                   <Photo
@@ -213,7 +229,7 @@ export function GalleryGrid({ managed }: { managed: GalleryMedia[] }) {
                 <span className="text-sm text-charcoal-700">
                   {item.caption || "Farm update"}
                 </span>
-                <span className="shrink-0 text-xs text-stone-400">{item.group}</span>
+                <span className="shrink-0 text-xs text-stone-500">{item.group}</span>
               </span>
             </button>
             {isOwner && item.managedId && (
@@ -222,7 +238,7 @@ export function GalleryGrid({ managed }: { managed: GalleryMedia[] }) {
                 onClick={() => void handleDelete(item)}
                 disabled={deletingId === item.managedId}
                 aria-label="Remove from gallery"
-                className="absolute right-2 top-2 rounded-full bg-white/90 p-2 text-red-600 shadow-sm transition hover:bg-white disabled:opacity-60"
+                className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-red-600 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 {deletingId === item.managedId ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -235,85 +251,89 @@ export function GalleryGrid({ managed }: { managed: GalleryMedia[] }) {
         ))}
       </div>
 
-      {current && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={current.alt}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/90 p-4"
-          onMouseDown={() => setActive(null)}
-        >
+      {current &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            className="relative flex max-h-full w-full max-w-5xl flex-col"
-            onMouseDown={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={current.alt}
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/90 p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setActive(null)
+            }}
           >
-            <div className="relative aspect-[4/3] w-full">
-              {current.kind === "video" ? (
-                <video
-                  key={current.key}
-                  src={current.full}
-                  poster={current.src}
-                  controls
-                  autoPlay
-                  playsInline
-                  className="h-full w-full rounded-lg object-contain"
-                />
-              ) : current.staticPhoto ? (
-                <Photo
-                  src={current.src}
-                  alt={current.alt}
-                  sizes="90vw"
-                  contain
-                  priority
-                />
-              ) : (
-                <img
-                  src={current.full}
-                  alt={current.alt}
-                  className="h-full w-full rounded-lg object-contain"
-                />
-              )}
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-4 text-cream-100">
-              <p className="text-sm">{current.caption || "Farm update"}</p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  aria-label="Previous item"
-                  onClick={() =>
-                    setActive((index) =>
-                      index === null ? null : (index - 1 + visible.length) % visible.length
-                    )
-                  }
-                  className="rounded-full border border-white/30 p-2 hover:bg-white/10"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next item"
-                  onClick={() =>
-                    setActive((index) =>
-                      index === null ? null : (index + 1) % visible.length
-                    )
-                  }
-                  className="rounded-full border border-white/30 p-2 hover:bg-white/10"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Close gallery"
-                  onClick={() => setActive(null)}
-                  className="rounded-full border border-white/30 p-2 hover:bg-white/10"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+            <div className="relative flex max-h-full w-full max-w-5xl flex-col">
+              <div className="relative mx-auto aspect-[4/3] max-h-[70dvh] w-full">
+                {current.kind === "video" ? (
+                  <video
+                    key={current.key}
+                    src={current.full}
+                    poster={current.src}
+                    controls
+                    autoPlay
+                    muted
+                    playsInline
+                    className="h-full w-full rounded-lg object-contain"
+                  />
+                ) : current.staticPhoto ? (
+                  <Photo
+                    src={current.src}
+                    alt={current.alt}
+                    sizes="90vw"
+                    contain
+                    priority
+                  />
+                ) : (
+                  <img
+                    src={current.full}
+                    alt={current.alt}
+                    className="h-full w-full rounded-lg object-contain"
+                  />
+                )}
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-4 text-cream-100">
+                <p className="line-clamp-2 min-w-0 flex-1 text-sm">{current.caption || "Farm update"}</p>
+                <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    aria-label="Previous item"
+                    onClick={() =>
+                      setActive((index) =>
+                        index === null ? null : (index - 1 + visible.length) % visible.length
+                      )
+                    }
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next item"
+                    onClick={() =>
+                      setActive((index) =>
+                        index === null ? null : (index + 1) % visible.length
+                      )
+                    }
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  <button
+                    ref={closeRef}
+                    type="button"
+                    aria-label="Close gallery"
+                    onClick={() => setActive(null)}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }
