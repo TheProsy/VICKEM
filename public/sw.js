@@ -1,6 +1,17 @@
-const CACHE_NAME = "vicfarm-shell-v4"
+const CACHE_NAME = "vicfarm-shell-v5"
 const PRECACHE_ASSETS = ["/icons/icon-192.png", "/icons/icon-512.png"]
 const NAVIGATION_TIMEOUT_MS = 4000
+const NETWORK_ONLY_PATHS = new Set([
+  "/",
+  "/about",
+  "/products",
+  "/our-farm",
+  "/contact",
+  "/faq",
+  "/gallery",
+  "/privacy",
+  "/terms",
+])
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -45,6 +56,8 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_next/image")) return
 
   if (request.mode === "navigate") {
+    const path = url.pathname.replace(/\/+$/, "") || "/"
+    if (NETWORK_ONLY_PATHS.has(path)) return
     // Network-first with a short timeout so flaky connections never hang the
     // app: fall back to the cached copy of the page, then the home page.
     const network = fetch(request).then((response) => {

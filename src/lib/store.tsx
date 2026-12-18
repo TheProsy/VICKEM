@@ -828,7 +828,9 @@ export function FarmProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("offline", update)
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       if (process.env.NODE_ENV === "production") {
-        navigator.serviceWorker.register("/sw.js").catch(() => undefined)
+        navigator.serviceWorker
+          .register("/sw.js", { updateViaCache: "none" })
+          .catch(() => undefined)
       } else {
         navigator.serviceWorker
           .getRegistrations()
