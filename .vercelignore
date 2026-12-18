@@ -1,0 +1,9 @@
+# Raw media originals — processed assets live in public/ and are what the site serves.
+# Vercel CLI does not read .gitignore, so these must be excluded here too.
+media-src
+.media-tmp
+
+# Local build/deps (already ignored by Vercel by default, kept explicit)
+.next
+node_modules
+.vercel
