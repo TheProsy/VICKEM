@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react"
 import { PublicShell } from "@/components/public/public-shell"
 import { PageIntro } from "@/components/public/page-intro"
 import { Backdrop3D } from "@/components/public/chicken-icons"
+import { photoBySlug } from "@/lib/farm-media"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     "Answers to common questions about buying eggs and live poultry from VICKEM Farms Ltd, ordering, pricing, delivery and visiting the farm.",
 }
 
+const introPhoto = photoBySlug("hen-portrait")
+
 export default function FaqPage() {
   return (
     <PublicShell>
@@ -19,6 +22,8 @@ export default function FaqPage() {
         eyebrow="FAQ"
         title="Questions customers ask."
         description="Short, honest answers. If something is not covered here, send an enquiry or call the farm."
+        image={introPhoto.src}
+        imageAlt={introPhoto.alt}
       />
 
       <section className="relative overflow-hidden py-12 lg:py-16">

@@ -1,0 +1,392 @@
+{
+  "photos": [
+    {
+      "source": "IMG_20261211_170655.jpg",
+      "slug": "eggs-trays-stacked",
+      "group": "Eggs",
+      "caption": "Fresh eggs stacked in trays after morning collection.",
+      "alt": "Stacks of fresh brown eggs in coloured trays at the farm.",
+      "orientation": "landscape"
+    },
+    {
+      "source": "IMG_20261211_170714.jpg",
+      "slug": "eggs-trays-close",
+      "group": "Eggs",
+      "caption": "Eggs graded and packed, ready for customers.",
+      "alt": "Close-up of brown eggs in yellow and blue trays.",
+      "orientation": "landscape"
+    },
+    {
+      "source": "IMG_20261211_170730.jpg",
+      "slug": "eggs-trays-detail",
+      "group": "Eggs",
+      "caption": "Every tray is checked before it leaves the farm.",
+      "alt": "Close-up of brown eggs in pink and blue egg trays.",
+      "orientation": "landscape"
+    },
+    {
+      "source": "IMG_20261211_171051.jpg",
+      "slug": "layer-house-rows",
+      "group": "Farm",
+      "caption": "Rows of layers inside one of our poultry houses.",
+      "alt": "Brown layer hens in rows of cages inside a poultry house.",
+      "orientation": "landscape"
+    },
+    {
+      "source": "IMG_20261211_171109.jpg",
+      "slug": "hen-cage-close",
+      "group": "Poultry",
+      "caption": "Our layers at feeding time.",
+      "alt": "Close-up of brown hens looking out from their cage.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171510.jpg",
+      "slug": "hen-portrait",
+      "group": "Poultry",
+      "caption": "Curious, healthy and well cared for.",
+      "alt": "A brown hen looking through the cage bars.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171519.jpg",
+      "slug": "layer-house-aisle",
+      "group": "Farm",
+      "caption": "Down the aisle of the layer house.",
+      "alt": "View down the aisle of a long poultry house lined with cages.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171523.jpg",
+      "slug": "layer-house-view",
+      "group": "Farm",
+      "caption": "Inside the layer house during a routine check.",
+      "alt": "Interior view of the layer house with rows of hens.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171616.jpg",
+      "slug": "hen-closeup-red",
+      "group": "Poultry",
+      "caption": "Bright combs and healthy birds.",
+      "alt": "Close-up of a brown layer hen in a cage.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171620.jpg",
+      "slug": "layer-house-line",
+      "group": "Farm",
+      "caption": "Along the feed line in the layer house.",
+      "alt": "Line of cages and hens along the feed trough in a poultry house.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171720.jpg",
+      "slug": "layer-house-lights",
+      "group": "Farm",
+      "caption": "Morning rounds in the layer house.",
+      "alt": "Layer house interior with rows of cages and bright lights.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171721.jpg",
+      "slug": "layer-house-lamps",
+      "group": "Farm",
+      "caption": "Every row is checked daily.",
+      "alt": "Poultry house interior showing rows of cages under lamps.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_171726.jpg",
+      "slug": "layer-house-long",
+      "group": "Farm",
+      "caption": "A long view across the laying house.",
+      "alt": "Wide view of a long row of cages inside the poultry house.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_172051.jpg",
+      "slug": "hens-feeding",
+      "group": "Daily Activities",
+      "caption": "Hens at the feed trough.",
+      "alt": "Brown hens feeding from a white trough in their cage.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_172054.jpg",
+      "slug": "hens-trough",
+      "group": "Daily Activities",
+      "caption": "Fresh feed along the row.",
+      "alt": "Brown hens gathered at the feed trough in a cage.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_172607.jpg",
+      "slug": "cages-row",
+      "group": "Farm",
+      "caption": "Clean cages and calm birds.",
+      "alt": "Side view of rows of cages with brown hens in a poultry house.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_172610.jpg",
+      "slug": "cages-feed-line",
+      "group": "Daily Activities",
+      "caption": "Walking the feed line.",
+      "alt": "Rows of hens in cages along a feed line.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_172614.jpg",
+      "slug": "hen-alert",
+      "group": "Poultry",
+      "caption": "One of our layers keeping an eye on the house.",
+      "alt": "A brown hen standing alert inside a cage.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_172620.jpg",
+      "slug": "hens-row",
+      "group": "Poultry",
+      "caption": "A row of layers in the house.",
+      "alt": "Several brown hens in cages in a poultry house.",
+      "orientation": "portrait"
+    },
+    {
+      "source": "IMG_20261211_172625.jpg",
+      "slug": "white-birds-close",
+      "group": "Poultry",
+      "caption": "White birds resting in their cages.",
+      "alt": "Close-up of white poultry resting inside cages.",
+      "orientation": "landscape"
+    },
+    {
+      "source": "IMG_20261211_172628.jpg",
+      "slug": "white-birds-row",
+      "group": "Poultry",
+      "caption": "Checking the white birds during routine rounds.",
+      "alt": "Row of cages holding white poultry in a poultry house.",
+      "orientation": "landscape"
+    },
+    {
+      "source": "IMG_20261211_172632.jpg",
+      "slug": "white-birds-group",
+      "group": "Poultry",
+      "caption": "Close watch over every batch.",
+      "alt": "Group of white birds inside a cage in the poultry house.",
+      "orientation": "landscape"
+    }
+  ],
+  "videos": [
+    {
+      "source": "VID_20261211_170823.mp4",
+      "slug": "eggs-trays-pan",
+      "group": "Eggs",
+      "caption": "Fresh eggs stacked and ready for collection.",
+      "alt": "Video panning over stacks of fresh egg trays.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": null,
+      "posterTime": 4.2,
+      "duration": 8.3,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_170838.mp4",
+      "slug": "eggs-trays-closeup",
+      "group": "Eggs",
+      "caption": "A close look at today's egg collection.",
+      "alt": "Video close-up of brown eggs in trays.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": null,
+      "posterTime": 2.6,
+      "duration": 5.4,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_171001.mp4",
+      "slug": "hens-feeding-close",
+      "group": "Daily Activities",
+      "caption": "Feeding time in the layer house.",
+      "alt": "Video of hens feeding in their cages.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": null,
+      "posterTime": 3.3,
+      "duration": 6.7,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_171012.mp4",
+      "slug": "attendant-at-work",
+      "group": "Daily Activities",
+      "caption": "A farm attendant on rounds with feed.",
+      "alt": "Vertical video of a farm attendant working in the layer house.",
+      "orientation": "portrait",
+      "start": 0,
+      "end": 22,
+      "posterTime": 3,
+      "duration": 22,
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "source": "VID_20261211_171625.mp4",
+      "slug": "layers-row-pan",
+      "group": "Poultry",
+      "caption": "Along the rows of layers at feeding time.",
+      "alt": "Video panning along rows of layer hens.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": null,
+      "posterTime": 5,
+      "duration": 10.7,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_171645.mp4",
+      "slug": "hens-house-close",
+      "group": "Poultry",
+      "caption": "A busy row of layers inside the house.",
+      "alt": "Video close-up of layers in a row of cages.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": null,
+      "posterTime": 3.4,
+      "duration": 6.9,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_172120.mp4",
+      "slug": "layer-house-pan",
+      "group": "Farm",
+      "caption": "A sweep across the layer house.",
+      "alt": "Video panning across a long layer house.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": null,
+      "posterTime": 1.5,
+      "duration": 7.1,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_172134.mp4",
+      "slug": "hens-cage-close",
+      "group": "Daily Activities",
+      "caption": "Close-up of hens at the feed line.",
+      "alt": "Video close-up of hens feeding in cages.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": null,
+      "posterTime": 1.2,
+      "duration": 7.1,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_172156.mp4",
+      "slug": "hen-vertical",
+      "group": "Poultry",
+      "caption": "A quick look at one of our layers.",
+      "alt": "Vertical video close-up of a layer hen.",
+      "orientation": "portrait",
+      "start": 0,
+      "end": null,
+      "posterTime": 1.8,
+      "duration": 3.5,
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "source": "VID_20261211_172234.mp4",
+      "slug": "feeding-row-pan",
+      "group": "Daily Activities",
+      "caption": "Moving along the feed troughs.",
+      "alt": "Video moving along feed troughs in the layer house.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": 12,
+      "posterTime": 2.5,
+      "duration": 12,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_172306.mp4",
+      "slug": "layer-house-wide",
+      "group": "Farm",
+      "caption": "A wide view across the laying house.",
+      "alt": "Video wide view across rows of layers.",
+      "orientation": "landscape",
+      "start": 0.5,
+      "end": 11.5,
+      "posterTime": 3,
+      "duration": 11.1,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_172653.mp4",
+      "slug": "hen-blue-light",
+      "group": "Poultry",
+      "caption": "Evening check in the layer house.",
+      "alt": "Vertical video of a hen in the layer house.",
+      "orientation": "portrait",
+      "start": 0,
+      "end": null,
+      "posterTime": 1.5,
+      "duration": 9.8,
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "source": "VID_20261211_172711.mp4",
+      "slug": "cages-close-pan",
+      "group": "Farm",
+      "caption": "Walking the rows during a routine check.",
+      "alt": "Video walking along rows of cages.",
+      "orientation": "landscape",
+      "start": 0,
+      "end": 10,
+      "posterTime": 3,
+      "duration": 10,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "source": "VID_20261211_172742.mp4",
+      "slug": "hens-vertical-close",
+      "group": "Poultry",
+      "caption": "Layers peeking out during a house check.",
+      "alt": "Vertical video close-up of hens in cages.",
+      "orientation": "portrait",
+      "start": 0,
+      "end": 13,
+      "posterTime": 9,
+      "duration": 13,
+      "width": 720,
+      "height": 1280
+    },
+    {
+      "source": "VID_20261211_172804.mp4",
+      "slug": "farm-walkthrough",
+      "group": "Farm",
+      "caption": "A walk through the layer house.",
+      "alt": "Vertical video walkthrough of the layer house.",
+      "orientation": "portrait",
+      "start": 24,
+      "end": 38,
+      "posterTime": 8,
+      "duration": 14.1,
+      "width": 720,
+      "height": 1280
+    }
+  ]
+}

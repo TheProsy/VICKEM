@@ -9,7 +9,7 @@ import { telHref, whatsappHref } from "@/lib/site"
  */
 export function MobileCtaBar() {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-forest-200 bg-cream-50/95 px-3 py-2 shadow-lg backdrop-blur lg:hidden print:hidden">
+    <div className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-forest-200 bg-cream-50/95 px-3 pt-2 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-cream-50/85 lg:hidden print:hidden">
       <div className="mx-auto grid max-w-md grid-cols-3 gap-2 text-xs font-semibold">
         <a
           href={telHref()}

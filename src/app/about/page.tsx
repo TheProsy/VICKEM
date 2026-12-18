@@ -5,6 +5,8 @@ import { PublicShell } from "@/components/public/public-shell"
 import { PageIntro } from "@/components/public/page-intro"
 import { Backdrop3D } from "@/components/public/chicken-icons"
 import { Photo } from "@/components/public/photo"
+import { FarmVideo } from "@/components/public/farm-video"
+import { photoBySlug, videoBySlug } from "@/lib/farm-media"
 import { mapsHref, site, telHref, whatsappHref } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -13,6 +15,10 @@ export const metadata: Metadata = {
     "VICKEM Farms Ltd is a registered limited liability company (RC 1445968) operating a poultry farm on Golden Quarry Road, Elaite, Ajaokuta LGA, Kogi State, supplying fresh eggs and live layers, broilers and noilers.",
 }
 
+const introPhoto = photoBySlug("hens-row")
+const eggsPhoto = photoBySlug("eggs-trays-stacked")
+const eggsClip = videoBySlug("eggs-trays-closeup")
+
 export default function AboutPage() {
   return (
     <PublicShell>
@@ -20,15 +26,39 @@ export default function AboutPage() {
         eyebrow="About VICKEM Farms Ltd"
         title="A working poultry farm with a simple promise."
         description="VICKEM Farms Ltd is a registered limited liability company (RC 1445968). We raise poultry and supply eggs from Elaite, Ajaokuta LGA, Kogi State. We keep honest records, confirm orders before they are agreed, and make it easy for customers to reach the people doing the work."
+        image={introPhoto.src}
+        imageAlt={introPhoto.alt}
       />
 
       <section className="mx-auto grid max-w-6xl gap-10 px-5 py-14 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-16">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-forest-100">
-          <Photo
-            src="/images/eggs-basket.jpg"
-            alt="A basket of fresh eggs collected on the farm"
-            sizes="(min-width: 1024px) 50vw, 100vw"
-          />
+        <div className="grid gap-4">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-forest-100 shadow-sm">
+            <Photo
+              src={eggsPhoto.src}
+              alt={eggsPhoto.alt}
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              priority
+            />
+          </div>
+          <FarmVideo
+            src={eggsClip.src}
+            poster={eggsClip.poster}
+            posterSmall={eggsClip.posterSmall}
+            alt={eggsClip.alt}
+            badge="Silent clip"
+            className="aspect-[16/9] rounded-[1.75rem] border border-forest-100 shadow-sm"
+          >
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950/80 via-forest-950/10 to-transparent"
+              aria-hidden="true"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 pr-16">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-harvest-300">
+                {eggsClip.group}
+              </p>
+              <p className="mt-1 text-sm font-medium text-cream-50">{eggsClip.caption}</p>
+            </div>
+          </FarmVideo>
         </div>
         <div>
           <h2 className="font-display text-2xl font-extrabold text-forest-900 sm:text-3xl">
@@ -92,8 +122,9 @@ export default function AboutPage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 py-14 sm:py-16 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl bg-forest-900 px-6 py-10 text-cream-100 sm:px-10">
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-forest-900 px-6 py-10 text-cream-100 sm:px-10">
           <Backdrop3D variant="cta" />
+          <div className="bg-grain pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true" />
           <div className="relative z-10">
             <h2 className="font-display text-2xl font-bold sm:text-3xl">
               Want to buy eggs or birds?

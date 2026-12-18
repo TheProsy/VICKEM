@@ -34,7 +34,7 @@ export const site = {
       summary:
         "Table eggs collected daily, graded and packed in trays or crates. Ask about current availability and collection.",
       detail: "Sold by tray or crate",
-      image: "/images/eggs-tray.jpg",
+      image: "/images/eggs-trays-close.jpg",
       alt: "Tray of fresh poultry eggs ready for sale",
     },
     {
@@ -43,70 +43,8 @@ export const site = {
       summary:
         "Layers, broilers and noilers raised on the farm. Confirm the batch, size and current asking price before ordering.",
       detail: "Layers · Broilers · Noilers",
-      image: "/images/flock.jpg",
+      image: "/images/layer-house-rows.jpg",
       alt: "Healthy chickens on a poultry farm",
-    },
-  ],
-  gallery: [
-    {
-      src: "/images/hero-hen.jpg",
-      alt: "Close-up portrait of a brown hen",
-      caption: "A closer look at one of our hens.",
-      group: "Poultry",
-    },
-    {
-      src: "/images/flock.jpg",
-      alt: "Chickens moving around a poultry pen",
-      caption: "The flock during a routine check.",
-      group: "Farm",
-    },
-    {
-      src: "/images/house.jpg",
-      alt: "Hens inside a poultry house",
-      caption: "Inside one of the poultry houses.",
-      group: "Farm",
-    },
-    {
-      src: "/images/eggs-tray.jpg",
-      alt: "A full tray of fresh eggs",
-      caption: "Eggs graded and packed for collection.",
-      group: "Eggs",
-    },
-    {
-      src: "/images/eggs-close.jpg",
-      alt: "Close-up of eggs in a tray",
-      caption: "Fresh eggs, ready for market.",
-      group: "Eggs",
-    },
-    {
-      src: "/images/eggs-basket.jpg",
-      alt: "Wicker basket filled with fresh farm eggs",
-      caption: "Morning collection from the layer house.",
-      group: "Eggs",
-    },
-    {
-      src: "/images/feeding.jpg",
-      alt: "A farm attendant feeding chickens",
-      caption: "Daily feeding and care.",
-      group: "Daily Activities",
-    },
-    {
-      src: "/images/feeding-grain.jpg",
-      alt: "Chickens feeding on grain",
-      caption: "Routine feeding on the farm.",
-      group: "Daily Activities",
-    },
-    {
-      src: "/images/hen-close.jpg",
-      alt: "Close-up of a chicken on the farm",
-      caption: "Noilers and layers share the same careful attention.",
-      group: "Poultry",
-    },
-    {
-      src: "/images/eggs-top.jpg",
-      alt: "Eggs arranged on a tray seen from above",
-      caption: "Grading sorts eggs before packing.",
-      group: "Eggs",
     },
   ],
   faqs: [

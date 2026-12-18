@@ -11,3 +11,7 @@ build/
 next-env.d.ts
 .vercel
 .DS_Store
+
+# Raw media originals (processed into public/images/photos and public/videos)
+media-src/
+.media-tmp/

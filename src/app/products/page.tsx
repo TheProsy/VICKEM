@@ -12,8 +12,10 @@ import {
   RoosterIcon,
 } from "@/components/public/chicken-icons"
 import { Photo } from "@/components/public/photo"
+import { FarmVideo } from "@/components/public/farm-video"
 import { PriceList } from "@/components/public/price-list"
 import { EnquiryForm } from "@/components/public/enquiry-form"
+import { photoBySlug, videoBySlug } from "@/lib/farm-media"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -40,6 +42,14 @@ const birdTypes = [
   },
 ]
 
+const introPhoto = photoBySlug("eggs-trays-stacked")
+const eggsHero = photoBySlug("eggs-trays-close")
+const eggsDetail = photoBySlug("eggs-trays-detail")
+const eggsClip = videoBySlug("eggs-trays-pan")
+const birdsHero = photoBySlug("layer-house-rows")
+const birdsDetail = photoBySlug("white-birds-close")
+const birdsClip = videoBySlug("hens-house-close")
+
 export default function ProductsPage() {
   return (
     <PublicShell>
@@ -47,26 +57,50 @@ export default function ProductsPage() {
         eyebrow="Our products"
         title="Eggs and live poultry, confirmed before you buy."
         description="We sell what is actually on the farm. Availability and price are confirmed by staff before an order is agreed — the website does not reserve stock."
+        image={introPhoto.src}
+        imageAlt={introPhoto.alt}
       />
 
       <AvailabilityStrip />
 
-      <section className="mx-auto max-w-6xl px-5 py-14 lg:px-8 lg:py-16">
-        <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-forest-100">
-            <Photo
-              src="/images/eggs-tray.jpg"
-              alt="Tray of fresh table eggs"
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              priority
-            />
+      <section
+        id="eggs"
+        className="mx-auto max-w-6xl scroll-mt-24 px-5 py-14 lg:px-8 lg:py-16"
+      >
+        <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
+          <div className="grid gap-4">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-forest-100 shadow-sm">
+              <Photo
+                src={eggsHero.src}
+                alt={eggsHero.alt}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                priority
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <FarmVideo
+                src={eggsClip.src}
+                poster={eggsClip.poster}
+                posterSmall={eggsClip.posterSmall}
+                alt={eggsClip.alt}
+                badge="Silent clip"
+                className="aspect-[4/3] rounded-[1.75rem] border border-forest-100 shadow-sm"
+              />
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-forest-100 shadow-sm">
+                <Photo
+                  src={eggsDetail.src}
+                  alt={eggsDetail.alt}
+                  sizes="(min-width: 1024px) 25vw, 50vw"
+                />
+              </div>
+            </div>
           </div>
-          <div>
+          <div className="lg:pt-2">
             <p className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-forest-800">
               <EggBasketIcon className="h-4 w-4" aria-hidden="true" /> Fresh Eggs
             </p>
-            <h2 className="mt-3 font-display text-2xl font-extrabold text-forest-900 sm:text-3xl">
-              Table eggs, graded and packed.
+            <h2 className="mt-3 text-balance font-display text-2xl font-extrabold text-forest-900 sm:text-3xl">
+              Table eggs, <span className="font-serif-accent text-forest-700">graded and packed.</span>
             </h2>
             <p className="mt-3 text-base leading-relaxed text-charcoal-700">
               Eggs are collected daily and graded before packing. Ask us about
@@ -78,22 +112,25 @@ export default function ProductsPage() {
             </div>
             <Link
               href="#enquire"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-forest-900 px-5 py-2.5 text-sm font-semibold text-cream-50 hover:bg-forest-800"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-semibold text-cream-50 transition hover:bg-forest-800"
             >
-              Ask about eggs <ArrowRight className="h-4 w-4" />
+              Ask about eggs <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="border-y border-forest-100 bg-white py-14 lg:py-16">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-2 lg:items-start lg:px-8">
-          <div className="order-2 lg:order-1">
+      <section
+        id="birds"
+        className="scroll-mt-24 border-y border-forest-100 bg-white py-14 lg:py-16"
+      >
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
+          <div className="order-2 lg:order-1 lg:pt-2">
             <p className="inline-flex items-center gap-2 rounded-full bg-harvest-100 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-harvest-800">
               <RoosterIcon className="h-4 w-4" aria-hidden="true" /> Live Birds
             </p>
-            <h2 className="mt-3 font-display text-2xl font-extrabold text-forest-900 sm:text-3xl">
-              Poultry, sold per bird.
+            <h2 className="mt-3 text-balance font-display text-2xl font-extrabold text-forest-900 sm:text-3xl">
+              Poultry, <span className="font-serif-accent text-forest-700">sold per bird.</span>
             </h2>
             <p className="mt-3 text-base leading-relaxed text-charcoal-700">
               Live birds are sold by arrangement. Tell us the type and quantity you
@@ -104,9 +141,9 @@ export default function ProductsPage() {
               {birdTypes.map((type) => (
                 <div
                   key={type.name}
-                  className="card-3d flex items-start gap-3 rounded-xl border border-forest-100 bg-cream-50 p-4"
+                  className="card-3d flex items-start gap-3 rounded-2xl border border-forest-100 bg-cream-50 p-4"
                 >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-forest-900/5 text-forest-800">
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest-900/5 text-forest-800">
                     <type.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
@@ -118,25 +155,45 @@ export default function ProductsPage() {
             </div>
             <Link
               href="#enquire"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-forest-900 px-5 py-2.5 text-sm font-semibold text-cream-50 hover:bg-forest-800"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-forest-900 px-5 py-2.5 text-sm font-semibold text-cream-50 transition hover:bg-forest-800"
             >
-              Ask about live birds <ArrowRight className="h-4 w-4" />
+              Ask about live birds <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
-          <div className="relative order-1 aspect-[4/3] overflow-hidden rounded-2xl border border-forest-100 lg:order-2">
-            <Photo
-              src="/images/flock.jpg"
-              alt="Chickens on the farm"
-              sizes="(min-width: 1024px) 50vw, 100vw"
-            />
+          <div className="order-1 grid gap-4 lg:order-2">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-forest-100 shadow-sm">
+              <Photo
+                src={birdsHero.src}
+                alt={birdsHero.alt}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                priority
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] border border-forest-100 shadow-sm">
+                <Photo
+                  src={birdsDetail.src}
+                  alt={birdsDetail.alt}
+                  sizes="(min-width: 1024px) 25vw, 50vw"
+                />
+              </div>
+              <FarmVideo
+                src={birdsClip.src}
+                poster={birdsClip.poster}
+                posterSmall={birdsClip.posterSmall}
+                alt={birdsClip.alt}
+                badge="Silent clip"
+                className="aspect-[4/3] rounded-[1.75rem] border border-forest-100 shadow-sm"
+              />
+            </div>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl space-y-8 px-5 py-14 lg:px-8">
         <CrateCalculator />
-        <div className="flex items-start gap-3 rounded-xl border border-forest-100 bg-mint-50 p-4 text-sm text-forest-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-3 rounded-2xl border border-forest-100 bg-mint-50 p-4 text-sm text-forest-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
             {site.visitNote} Prices shown anywhere on this site are indicative;
             staff confirm the final price, packaging and availability for every

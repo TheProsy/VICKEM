@@ -4,6 +4,7 @@ import { PublicShell } from "@/components/public/public-shell"
 import { PageIntro } from "@/components/public/page-intro"
 import { Backdrop3D } from "@/components/public/chicken-icons"
 import { EnquiryForm } from "@/components/public/enquiry-form"
+import { photoBySlug } from "@/lib/farm-media"
 import { mapsHref, site, telHref, whatsappHref } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     "Contact VICKEM Farms Ltd in Elaite, Ajaokuta LGA, Kogi State by phone, WhatsApp or email, or send an enquiry about eggs and live poultry. Farm visits by arrangement.",
 }
 
+const introPhoto = photoBySlug("hens-feeding")
+
 export default function ContactPage() {
   return (
     <PublicShell>
@@ -19,6 +22,8 @@ export default function ContactPage() {
         eyebrow="Contact"
         title="Talk to the farm directly."
         description="Call, message or send an enquiry. A member of the farm team will confirm availability, price and the next step with you. VICKEM Farms Ltd is a registered limited liability company (RC 1445968)."
+        image={introPhoto.src}
+        imageAlt={introPhoto.alt}
       />
 
       <section className="mx-auto max-w-6xl px-5 py-14 lg:px-8">

@@ -1,5 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
+import { cn } from "@/lib/utils"
 
 export function Logo({
   light = false,
@@ -31,17 +32,26 @@ export function Logo({
         width={36}
         height={36}
         priority
-        className="h-9 w-9 rounded-xl border border-forest-200/70 bg-white object-contain shadow-sm"
+        className="h-9 w-9 shrink-0 rounded-xl border border-forest-200/70 bg-white object-contain shadow-sm"
         aria-hidden="true"
       />
-      <span
-        className={
-          light
-            ? "font-display text-lg font-extrabold tracking-tight text-cream-100 sm:text-xl"
-            : "font-display text-lg font-extrabold tracking-tight text-forest-900 sm:text-xl"
-        }
-      >
-        VICKEM Farms
+      <span className="leading-none">
+        <span
+          className={cn(
+            "block font-display text-lg font-extrabold tracking-tight sm:text-xl",
+            light ? "text-cream-100" : "text-forest-900"
+          )}
+        >
+          VICKEM Farms
+        </span>
+        <span
+          className={cn(
+            "mt-0.5 block text-[10px] font-bold uppercase tracking-[0.22em]",
+            light ? "text-harvest-300/90" : "text-harvest-700"
+          )}
+        >
+          Ltd · Ajaokuta
+        </span>
       </span>
     </Link>
   )

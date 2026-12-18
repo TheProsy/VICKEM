@@ -40,10 +40,10 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/hero-hen.jpg",
-        width: 1400,
-        height: 933,
-        alt: "A healthy brown hen at VICKEM Farms Ltd",
+        url: "/images/og-cover.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Fresh brown eggs in trays from VICKEM Farms Ltd",
       },
     ],
   },
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "VICKEM Farms Ltd — Fresh Eggs & Quality Poultry",
     description: site.description,
-    images: ["/images/hero-hen.jpg"],
+    images: ["/images/og-cover.jpg"],
   },
   icons: {
     icon: [
